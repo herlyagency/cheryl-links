@@ -145,6 +145,39 @@ export function formatFollowers(count) {
     maximumFractionDigits: 1,
   }).format(count);
 }
+// How the combined follower count is shown on the public page.
+export const followerSizes = {
+  small: "Small",
+  medium: "Medium",
+  large: "Large",
+};
+export const followerFonts = {
+  page: "Match page font",
+  serif: "Editorial serif",
+  sans: "Clean sans serif",
+  rounded: "Rounded",
+  mono: "Monospace",
+};
+export const followerFormats = {
+  full: "Full number (546,231)",
+  compact: "Short (546.2K)",
+};
+export function followerCountText(count, format = "full") {
+  return format === "compact"
+    ? formatFollowers(count)
+    : count.toLocaleString("en");
+}
+// White or near-black text, whichever reads better on a six-digit hex background.
+export function readableOn(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return "#ffffff";
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(m[1].slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? "#ffffff" : "#1a1a1a";
+}
 export function previewSupported(destination) {
   try {
     const u = new URL(destination);
@@ -341,6 +374,13 @@ export function validateSite(site) {
       ![5, 10, 20].includes(site.theme.celebrationDuration))
   )
     throw Error("Choose a supported celebration and duration.");
+  if (
+    !Object.hasOwn(followerSizes, site.theme.followerSize ?? "medium") ||
+    !Object.hasOwn(followerFonts, site.theme.followerFont ?? "page") ||
+    !Object.hasOwn(followerFormats, site.theme.followerFormat ?? "full") ||
+    typeof (site.theme.primaryCta ?? true) !== "boolean"
+  )
+    throw Error("Choose a supported follower count and main button style.");
   if (!["auto", "manual", "off"].includes(site.profile.liveMode ?? "auto"))
     throw Error("Choose a supported Live now mode.");
   if (site.profile.liveMode === "manual" && !liveUrl(site.profile.liveUrl))

@@ -1564,18 +1564,6 @@ summary {
   border-radius: 8px;
 }
 
-.follower-total {
-  font:
-    12px Inter,
-    system-ui,
-    sans-serif;
-  margin: 16px 0;
-  opacity: 0.85;
-}
-.follower-total strong {
-  color: var(--accent);
-  font-size: 18px;
-}
 .look-neon .link-card {
   border: 1px solid var(--accent);
   box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 15%, transparent);
@@ -1584,7 +1572,7 @@ summary {
   border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   box-shadow: 0 7px 0 color-mix(in srgb, var(--accent) 10%, transparent);
 }
-.look-glass .link-card {
+.look-glass .link-card:not(.primary-cta) {
   background: color-mix(in srgb, var(--card) 65%, transparent) !important;
   border: 1px solid #ffffff40;
   backdrop-filter: blur(16px);
@@ -2334,7 +2322,12 @@ summary {
   --an-down-bg: #fde8ef;
   --an-down: #c0175d;
   color: var(--an-ink);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
   font-size: 14px;
   line-height: 1.45;
 }
@@ -3267,7 +3260,12 @@ summary {
   color: var(--an-ink);
   box-shadow: 0 24px 70px rgb(10 10 20 / 0.28);
   overflow: hidden;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
 }
 .an-modal.wide {
   width: min(740px, calc(100vw - 32px));
@@ -3558,7 +3556,8 @@ summary {
   .workspace .field input,
   .workspace .field select,
   .workspace .field textarea,
-  .admin-shell input:not([type="checkbox"]):not([type="range"]):not([type="color"]),
+  .admin-shell
+    input:not([type="checkbox"]):not([type="range"]):not([type="color"]),
   .admin-shell select,
   .admin-shell textarea {
     font-size: 16px; /* stops iOS zooming into focused fields */
@@ -3632,4 +3631,302 @@ summary {
     font-size: 12.5px;
     padding: 2px 6px 2px 4px;
   }
+}
+
+/* ───────────── Conversion layout ─────────────
+   One primary call to action that is visible on a phone without scrolling,
+   a follower count that works as social proof, and quieter secondary links. */
+.avatar-ring {
+  width: calc(var(--avatar-size, 96px) + 12px);
+  height: calc(var(--avatar-size, 96px) + 12px);
+}
+
+.primary-cta-wrap {
+  margin: 26px 0 22px;
+}
+.link-card.primary-cta {
+  border-color: transparent;
+  box-shadow: 0 10px 26px
+    color-mix(in srgb, var(--cta-bg, var(--accent)) 34%, transparent);
+}
+.primary-cta .card-inner {
+  min-height: 78px;
+  padding: 15px 15px 15px 14px;
+  gap: 14px;
+}
+.primary-cta .card-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+.primary-cta .card-icon img {
+  border-radius: 13px;
+}
+.primary-cta .card-copy strong {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
+  line-height: 1.25;
+}
+.primary-cta .card-copy > span {
+  font-size: 12.5px;
+  margin-top: 3px;
+  opacity: 0.86;
+}
+.cta-arrow {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: currentColor;
+}
+.cta-arrow svg {
+  color: var(--cta-bg, var(--accent));
+}
+.look-bold .link-card.primary-cta {
+  border: 2px solid var(--text);
+  box-shadow: 5px 5px 0 var(--text);
+}
+.look-neon .link-card.primary-cta {
+  border: 1px solid var(--cta-bg, var(--accent));
+  box-shadow: 0 0 26px
+    color-mix(in srgb, var(--cta-bg, var(--accent)) 45%, transparent);
+}
+
+/* Secondary destinations: smaller, quieter, still 40px tap targets. */
+.public-content > .social-row {
+  gap: 8px;
+  margin: 0 0 28px;
+}
+.public-content > .social-row:first-child,
+.youtube-live-card + .social-row,
+.profile + .social-row {
+  margin-top: 22px;
+}
+.public-content > .social-row a {
+  width: 40px;
+  height: 40px;
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  opacity: 0.78;
+}
+.social-row.left {
+  justify-content: flex-start;
+}
+
+/* Follower count: platform chips + number, with owner-selectable size and font. */
+.follower-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px 0 0;
+  padding: 6px 15px 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  line-height: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+.follower-stat strong {
+  white-space: nowrap;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.follower-label {
+  font:
+    500 12px Inter,
+    system-ui,
+    sans-serif;
+  opacity: 0.8;
+}
+.follower-icons {
+  display: flex;
+  margin-left: -8px;
+}
+.follower-icons > span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  color: var(--accent);
+  border: 2px solid
+    color-mix(in srgb, var(--accent) 14%, var(--page-background));
+  margin-left: -7px;
+}
+.follower-icons > span:first-child {
+  margin-left: 0;
+}
+.follower-small {
+  gap: 7px;
+  padding: 4px 12px 4px 11px;
+}
+.follower-small strong {
+  font-size: 17px;
+}
+.follower-small .follower-label {
+  font-size: 11px;
+}
+.follower-small .follower-icons > span {
+  width: 22px;
+  height: 22px;
+}
+.follower-small .follower-icons svg {
+  width: 11px;
+  height: 11px;
+}
+.follower-large {
+  gap: 11px;
+  padding: 8px 20px 8px 16px;
+}
+.follower-large strong {
+  font-size: 34px;
+}
+.follower-large .follower-label {
+  font-size: 14px;
+}
+.follower-large .follower-icons > span {
+  width: 32px;
+  height: 32px;
+}
+.follower-large .follower-icons svg {
+  width: 16px;
+  height: 16px;
+}
+.follower-font-page strong {
+  font-family: inherit;
+}
+.follower-font-serif strong {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+.follower-font-sans strong {
+  font-family: Inter, system-ui, sans-serif;
+}
+.follower-font-rounded strong {
+  font-family:
+    ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  font-weight: 800;
+}
+.follower-font-mono strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: -0.04em;
+}
+
+/* Phones (including Instagram's in-app browser): keep the header compact so the
+   primary button lands in the first screen. The portrait scales with the
+   viewport height instead of taking the whole screen. */
+@media (max-width: 700px) {
+  .public-page {
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+  .public-top .wordmark {
+    font-size: 32px;
+  }
+  .public-top .share {
+    width: 40px;
+    height: 40px;
+  }
+  .public-content {
+    margin-top: 2px;
+  }
+  .avatar-ring {
+    width: calc(min(var(--avatar-size, 96px), 13vh) + 12px);
+    height: calc(min(var(--avatar-size, 96px), 13vh) + 12px);
+    width: calc(min(var(--avatar-size, 96px), 13svh) + 12px);
+    height: calc(min(var(--avatar-size, 96px), 13svh) + 12px);
+    margin-bottom: 12px;
+  }
+  .profile h1 {
+    font-size: 38px;
+    margin: 6px 0 2px;
+  }
+  .handle {
+    margin-bottom: 8px;
+  }
+  .bio {
+    line-height: 1.6;
+  }
+  .follower-stat {
+    margin-top: 12px;
+  }
+  .primary-cta-wrap {
+    margin: 18px 0 18px;
+  }
+}
+@media (max-width: 700px) and (max-height: 620px) {
+  .eyebrow {
+    display: none;
+  }
+}
+
+/* Admin phone preview is drawn at a smaller scale. */
+.preview-page .primary-cta-wrap {
+  margin: 14px 0 12px;
+}
+.preview-page .primary-cta .card-inner {
+  min-height: 0;
+  padding: 10px;
+  gap: 9px;
+}
+.preview-page .primary-cta .card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.preview-page .primary-cta .card-copy strong {
+  font-size: 11px;
+}
+.preview-page .primary-cta .card-copy > span {
+  font-size: 8px;
+}
+.preview-page .cta-arrow {
+  width: 26px;
+  height: 26px;
+}
+.preview-page .cta-arrow svg {
+  width: 13px;
+}
+.preview-page .public-content > .social-row {
+  gap: 7px;
+  margin: 0 0 18px;
+}
+.preview-page .public-content > .social-row a {
+  width: 26px;
+  height: 26px;
+}
+.preview-page .follower-stat {
+  margin-top: 10px;
+  gap: 6px;
+  padding: 4px 10px 4px 9px;
+}
+.preview-page .follower-stat strong {
+  font-size: 16px;
+}
+.preview-page .follower-small strong {
+  font-size: 12px;
+}
+.preview-page .follower-large strong {
+  font-size: 22px;
+}
+.preview-page .follower-label {
+  font-size: 8px;
+}
+.preview-page .follower-icons > span {
+  width: 18px;
+  height: 18px;
+}
+.preview-page .follower-icons svg {
+  width: 9px;
+  height: 9px;
 }

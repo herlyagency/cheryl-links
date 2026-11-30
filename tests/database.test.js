@@ -30,6 +30,7 @@ test("Postgres migrations enforce private drafts, atomic publishing, schedules a
       "012_highlight_intensity.sql",
       "013_youtube_live.sql",
       "014_link_discounts.sql",
+      "016_conversion_layout.sql",
     ])
       await pg.exec(
         await readFile(
@@ -59,6 +60,25 @@ test("Postgres migrations enforce private drafts, atomic publishing, schedules a
     discount.links[0].discountColor = "coral";
     discount.links[0].discountEnabled = "true";
     assert.equal(await valid(), false);
+    discount.links[0].discountEnabled = true;
+    Object.assign(discount.theme, {
+      followerSize: "large",
+      followerFont: "mono",
+      followerFormat: "compact",
+      primaryCta: false,
+    });
+    assert.equal(await valid(), true);
+    for (const [key, bad] of [
+      ["followerSize", "huge"],
+      ["followerFont", "comic"],
+      ["followerFormat", "words"],
+      ["primaryCta", "yes"],
+    ]) {
+      const before = discount.theme[key];
+      discount.theme[key] = bad;
+      assert.equal(await valid(), false, key);
+      discount.theme[key] = before;
+    }
     const liveId = "cc11aa22-bb33-4dd4-8ee5-ff6677889900";
     const originalPublished = (
       await pg.query("select config from public.site_published where id=1")

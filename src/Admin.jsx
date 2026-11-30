@@ -42,6 +42,9 @@ import {
   previewSupported,
   socialFollowerTotal,
   safeUrl,
+  followerSizes,
+  followerFonts,
+  followerFormats,
 } from "./model";
 import {
   db,
@@ -1087,6 +1090,61 @@ function Appearance({ site, setSite, notify }) {
           maxLength={120}
           onChange={(e) => profile({ footer: e.target.value })}
         />
+      </section>
+      <section className="panel">
+        <h3>Main button & follower count</h3>
+        <p className="muted small">
+          The first link in your list becomes a large, high-contrast button
+          right under your name, so phone visitors see it without scrolling.
+          Reorder links to change it.
+        </p>
+        <Toggle
+          label="Show the first link as the main button"
+          value={t.primaryCta !== false}
+          onChange={(v) => theme({ primaryCta: v })}
+        />
+        <div className="two-columns">
+          <Field label="Follower count size">
+            <select
+              value={t.followerSize || "medium"}
+              onChange={(e) => theme({ followerSize: e.target.value })}
+            >
+              {Object.entries(followerSizes).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Follower count font">
+            <select
+              value={t.followerFont || "page"}
+              onChange={(e) => theme({ followerFont: e.target.value })}
+            >
+              {Object.entries(followerFonts).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Number format">
+            <select
+              value={t.followerFormat || "full"}
+              onChange={(e) => theme({ followerFormat: e.target.value })}
+            >
+              {Object.entries(followerFormats).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <p className="muted small">
+          Counts come from the follower numbers in Social icons. Payment links
+          are not counted.
+        </p>
       </section>
       <section className="panel">
         <h3>Colors & typography</h3>
