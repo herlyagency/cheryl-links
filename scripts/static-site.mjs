@@ -16,8 +16,25 @@ if (!origin || !key) throw Error("Missing public Supabase configuration");
 const SNAPSHOT = ".public-snapshot";
 const PUBLIC_ORIGIN = "https://cherylxxw.com";
 const MANIFEST = "media-manifest.json";
-// Longest edge in px. Displayed sizes: avatar ≤172px, featured thumbnail ≤480px, backgrounds full-bleed.
-const MAX_EDGE = { avatar: 480, thumbnail: 1000, background: 1600 };
+// Longest edge in px. Displayed sizes: avatar ≤172px, featured thumbnail ≤456px
+// (1000px covers 3x phones, 640px covers 2x), link icons ≤50px, backgrounds full-bleed.
+const MAX_EDGE = {
+  avatar: 480,
+  thumbnail: 1000,
+  "thumbnail-640": 640,
+  "thumbnail-icon": 160,
+  background: 1600,
+};
+// Bump to re-encode every cached image once (e.g. when file naming changes).
+const MEDIA_VERSION = "2";
+// Optimised files carry their pixel width in the name ("<hash>-640w.webp") so
+// responsive srcset entries can be written without decoding cached images again.
+const widthOf = (url) => Number(/-(\d+)w\.[a-z]+$/.exec(url || "")?.[1]) || 0;
+const escapeAttr = (v) =>
+  String(v)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;");
 const MAX_DOWNLOAD = 5 * 1024 * 1024;
 
 const exists = (path) =>
@@ -68,10 +85,10 @@ async function loadCodecs() {
   return (codecs = { Image, encode: enc.default, decode: dec.default });
 }
 
-// Resize to the field's display budget and re-encode as WebP. Returns null when the
+// Resize to the field's display budget and re-encode as WebP. `out` is null when the
 // original is already smaller (or cannot be decoded), so the original is kept.
 async function optimise(bytes, type, maxEdge) {
-  if (type === "image/svg+xml") return null;
+  if (type === "image/svg+xml") return { out: null, width: 0 };
   try {
     const { Image, encode, decode } = await loadCodecs();
     let image;
@@ -85,6 +102,7 @@ async function optimise(bytes, type, maxEdge) {
       image = new Image(decoded.width, decoded.height);
       image.bitmap.set(decoded.data);
     } else image = await Image.decode(bytes);
+    const original = image.width;
     if (Math.max(image.width, image.height) > maxEdge)
       image.width >= image.height
         ? image.resize(maxEdge, Image.RESIZE_AUTO)
@@ -104,13 +122,16 @@ async function optimise(bytes, type, maxEdge) {
         { quality: 80 },
       ),
     );
-    return out.length < bytes.length ? out : null;
+    return out.length < bytes.length || width < original
+      ? { out, width }
+      : { out: null, width };
   } catch (error) {
     console.warn(`Image optimisation skipped: ${error.message}`);
-    return null;
+    return { out: null, width: 0 };
   }
 }
 
+let published;
 try {
   const site = await (
     await fetchChecked(`${origin}/rest/v1/rpc/get_public_site`, {
@@ -133,7 +154,7 @@ try {
   async function image(url, variant) {
     if (!url || !url.startsWith(`${origin}/storage/v1/object/public/`))
       return url;
-    const id = `${url}|${variant}`;
+    const id = `${url}|${variant}|v${MEDIA_VERSION}`;
     if (manifest[id]) return `${PUBLIC_ORIGIN}/media/${manifest[id]}`;
     const cached = previous[id];
     if (cached && (await exists(`${SNAPSHOT}/media/${cached}`))) {
@@ -155,9 +176,10 @@ try {
     if (bytes.length > MAX_DOWNLOAD)
       throw Error("Image exceeds export size limit");
     downloads++;
-    const small = await optimise(bytes, type, MAX_EDGE[variant]);
-    const name = small ? `${sha(small)}.webp` : `${sha(bytes)}.${ext}`;
-    await writeFile(`dist/media/${name}`, small ?? bytes);
+    const { out, width } = await optimise(bytes, type, MAX_EDGE[variant]);
+    const data = out ?? bytes;
+    const name = `${sha(data)}${width ? `-${width}w` : ""}.${out ? "webp" : ext}`;
+    await writeFile(`dist/media/${name}`, data);
     manifest[id] = name;
     return `${PUBLIC_ORIGIN}/media/${name}`;
   }
@@ -168,10 +190,21 @@ try {
     "background",
   );
   for (const link of site.links) {
-    link.thumbnail = await image(link.thumbnail, "thumbnail");
+    const source = link.thumbnail;
+    link.thumbnail = await image(source, "thumbnail");
+    if (link.thumbnail && link.thumbnail !== source) {
+      // Uploaded thumbnail: a tiny copy for the 40–50px link icon, and a 640px
+      // copy so 1x/2x screens don't download the 1000px hero image.
+      link.thumbnailIcon = await image(source, "thumbnail-icon");
+      const medium = await image(source, "thumbnail-640");
+      const [wm, wl] = [widthOf(medium), widthOf(link.thumbnail)];
+      if (wm && wl && wm < wl)
+        link.thumbnailSrcset = `${medium} ${wm}w, ${link.thumbnail} ${wl}w`;
+    }
     link.backgroundImage = await image(link.backgroundImage, "background");
   }
   await writeFile("dist/site.json", JSON.stringify(site));
+  published = site;
   await writeFile(`dist/${MANIFEST}`, JSON.stringify(manifest));
 
   // Sharing crawlers also use a locally hosted image. Re-render only when content changed.
@@ -215,6 +248,7 @@ try {
   const previous = JSON.parse(raw);
   if (!previous?.profile || !Array.isArray(previous.links))
     throw Error("Invalid backup snapshot");
+  published = previous;
   for (const name of ["site.json", "media", "social-preview.png"])
     await cp(`${backup}/${name}`, `dist/${name}`, { recursive: true });
   console.warn(
@@ -222,20 +256,32 @@ try {
   );
 }
 
+// The public page ships its content inside the HTML, so the first screen renders
+// without waiting for a separate site.json request (slow in in-app browsers).
+// site.json is still published for the page's periodic refresh.
+const avatar = published.profile?.avatar_url || "";
+const headExtras =
+  (/^(https:\/\/|\/)/.test(avatar)
+    ? `<link rel="preload" as="image" href="${escapeAttr(avatar)}" fetchpriority="high" />`
+    : "") +
+  `<script id="site-data" type="application/json">${JSON.stringify(published)
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029")}</script>`;
 for (const file of [
   "dist/index.html",
   "dist/admin/index.html",
   "dist/404.html",
 ]) {
   try {
-    const html = await readFile(file, "utf8");
-    await writeFile(
-      file,
-      html.replaceAll(
-        `${origin}/functions/v1/share-preview`,
-        `${PUBLIC_ORIGIN}/social-preview.png`,
-      ),
+    let html = (await readFile(file, "utf8")).replaceAll(
+      `${origin}/functions/v1/share-preview`,
+      `${PUBLIC_ORIGIN}/social-preview.png`,
     );
+    if (file !== "dist/admin/index.html")
+      // A function replacement keeps "$" in published text from acting as a pattern.
+      html = html.replace("</head>", () => `${headExtras}</head>`);
+    await writeFile(file, html);
   } catch (e) {
     if (e.code !== "ENOENT") throw e;
   }

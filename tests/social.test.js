@@ -299,3 +299,22 @@ test("automatic icons identify exact platform domains and preserve manual overri
     100,
   );
 });
+
+test("follower count display options and readable main button text", async () => {
+  const { followerCountText, readableOn, validateSite, sample } =
+    await import("../src/model.js");
+  assert.equal(followerCountText(546231), "546,231");
+  assert.equal(followerCountText(546231, "compact"), "546.2K");
+  assert.equal(readableOn("#b53565"), "#ffffff");
+  assert.equal(readableOn("#fde68a"), "#1a1a1a");
+  const site = structuredClone(sample);
+  Object.assign(site.theme, {
+    followerSize: "small",
+    followerFont: "rounded",
+    followerFormat: "compact",
+    primaryCta: true,
+  });
+  assert.doesNotThrow(() => validateSite(site));
+  site.theme.followerFont = "comic";
+  assert.throws(() => validateSite(site));
+});

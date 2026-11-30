@@ -2,9 +2,21 @@ import React, { useState, useEffect } from "react";
 import PublicPage from "./PublicPage";
 import { publicSite, configured } from "./public-api";
 const Admin = React.lazy(() => import("./Admin"));
+// Deployed pages carry the published content inline (scripts/static-site.mjs), so
+// the first screen renders without a second network round trip.
+function inlineSite() {
+  try {
+    const data = JSON.parse(
+      document.getElementById("site-data")?.textContent || "null",
+    );
+    return data?.profile && Array.isArray(data.links) ? data : null;
+  } catch {
+    return null;
+  }
+}
 export default function App() {
   const admin = location.pathname.replace(/\/$/, "") === "/admin";
-  const [site, setSite] = useState(null),
+  const [site, setSite] = useState(() => (admin ? null : inlineSite())),
     [error, setError] = useState("");
   useEffect(() => {
     if (admin) {
@@ -26,7 +38,7 @@ export default function App() {
             "This page is temporarily unavailable. Please try again shortly.",
           ),
         );
-    load();
+    if (!site) load();
     const id = setInterval(load, 60000);
     return () => clearInterval(id);
   }, []);
