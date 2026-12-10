@@ -10,6 +10,7 @@ import {
   geography,
   LIVE_LINK_ID,
 } from "./security.js";
+import { verifyTurnstile } from "../_shared/turnstile.js";
 
 // Daily caps protect the free tier from abuse; they are sized well above real traffic
 // (Linkme reported ~900 interactions/day at peak) and every refusal is counted as "dropped".
@@ -130,24 +131,13 @@ export function createCollector({
           await dropped();
           return respond(429);
         }
-        const verification = await fetch(
-          "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-          {
-            method: "POST",
-            body: new URLSearchParams({
-              secret: turnstileSecret,
-              response: data.token,
-            }),
-            signal: AbortSignal.timeout(6000),
-          },
+        const verdict = await verifyTurnstile(
+          data.token,
+          turnstileSecret,
+          origins,
         );
-        if (!verification.ok) return respond(503);
-        const result = await verification.json();
-        if (
-          !result.success ||
-          !origins.some((o) => new URL(o).hostname === result.hostname)
-        )
-          return respond(403);
+        if (verdict === "unavailable") return respond(503);
+        if (verdict !== "ok") return respond(403);
         const ua = req.headers.get("user-agent") || "";
         // Cookieless by default: a visitor ID that only lives for one UTC day and
         // cannot be reversed to an IP. A stored browser UUID is used only after opt-in.
@@ -217,7 +207,10 @@ export function createCollector({
         ))
       )
         return new Response(null, { status: 204, headers: cors });
-      if (data.event_type === "link_click" && data.link_id !== LIVE_LINK_ID) {
+      if (
+        (data.event_type === "link_click" && data.link_id !== LIVE_LINK_ID) ||
+        data.event_type.startsWith("age_gate_")
+      ) {
         const { data: site, error } = await supabase.rpc("get_public_site");
         if (error) return respond(503);
         if (

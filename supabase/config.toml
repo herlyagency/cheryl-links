@@ -3,6 +3,10 @@ project_id = "cheryl-links"
 verify_jwt = false
 # This public endpoint verifies Turnstile and signed sessions itself.
 
+[functions.adult-links]
+verify_jwt = false
+# Public age-gate endpoint: returns 18+ link addresses only after its own Turnstile check.
+
 # These endpoints validate owner JWTs inside the handler (publishable key compatible).
 [functions.link-preview]
 verify_jwt = false

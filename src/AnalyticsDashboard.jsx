@@ -14,7 +14,7 @@ import {
   ChevronDown,
   AlertTriangle,
 } from "lucide-react";
-import { configured, stats, summaryStats } from "./api";
+import { configured, stats, summaryStats, ageGateStats } from "./api";
 import { csv, rangeDates, safeUrl, linkThumbnail } from "./model";
 import { SocialIcon } from "./social-icons";
 import {
@@ -23,6 +23,7 @@ import {
   sourceLabel,
   change,
   DIRECT,
+  ageGateFunnel,
 } from "./analytics-summary.js";
 import { RAMP } from "./map-ramp.js";
 const GeoMap = React.lazy(() => import("./GeoMap"));
@@ -805,6 +806,7 @@ export default function Analytics({
   notify,
   loadSummary = summaryStats,
   loadEvents = stats,
+  loadAgeGate = ageGateStats,
 }) {
   const [filter, setFilter] = useState("Last 7 days"),
     [start, setStart] = useState(localDay(new Date(Date.now() - 6 * 86400000))),
@@ -834,9 +836,16 @@ export default function Analytics({
           Date.parse(range.to) - Date.parse(range.from) > 366 * 86400000
         )
           throw Error("Choose a valid date range of at most 366 days.");
-        const summary =
-          (await loadSummary(range.from, range.to, tz)) || emptySummary(range);
-        if (alive) setResult({ summary, range });
+        const [summary, gate] = await Promise.all([
+          loadSummary(range.from, range.to, tz),
+          loadAgeGate(range.from, range.to).catch(() => null),
+        ]);
+        if (alive)
+          setResult({
+            summary: summary || emptySummary(range),
+            ageGate: ageGateFunnel(gate),
+            range,
+          });
       } catch (e) {
         if (alive && !reload.quiet) {
           setResult(null);
@@ -850,7 +859,7 @@ export default function Analytics({
     return () => {
       alive = false;
     };
-  }, [filter, start, end, reload, loadSummary]);
+  }, [filter, start, end, reload, loadSummary, loadAgeGate]);
 
   // Live: refresh in place every 30 s while the tab is visible.
   useEffect(() => {
@@ -1347,6 +1356,61 @@ export default function Analytics({
             />
           </div>
         </Card>
+
+        {/* 5b ── 18+ age gate (only once it has been used) */}
+        {result.ageGate && (
+          <Card
+            title="Age gate"
+            subtitle="People who tapped an 18+ link and were asked to confirm their age"
+          >
+            <div className="an-tiles four">
+              <Stat
+                label="Drop-off"
+                value={pct(result.ageGate.dropOff)}
+                note="saw the question but didn’t confirm"
+              />
+              <Stat
+                label="Saw the gate"
+                value={num(result.ageGate.saw)}
+                note="people asked to confirm"
+              />
+              <Stat
+                label="Confirmed 18+"
+                value={num(result.ageGate.confirmed)}
+                note={`${pct(ratio(result.ageGate.confirmed, result.ageGate.saw))} of those asked`}
+              />
+              <Stat
+                label="Opened 18+ links"
+                value={num(result.ageGate.opened)}
+                note="incl. returning fans who skip the question"
+              />
+            </div>
+            <SegmentedBar
+              parts={[
+                {
+                  label: "Confirmed",
+                  count: result.ageGate.confirmed,
+                  color: VIEWS,
+                },
+                {
+                  label: "Tapped “Go back”",
+                  count: result.ageGate.wentBack,
+                  color: CLICKS,
+                },
+                {
+                  label: "Left without answering",
+                  count: result.ageGate.left,
+                  color: "#a8a59d",
+                },
+              ].filter((part) => part.count > 0)}
+            />
+            <p className="an-fine">
+              Lost at the gate: {num(result.ageGate.wentBack)} tapped “Go back”,{" "}
+              {num(result.ageGate.left)} left without answering. People are
+              counted once per visitor ID, like Visitors above.
+            </p>
+          </Card>
+        )}
 
         {/* 6 ── Period comparison */}
         <Card

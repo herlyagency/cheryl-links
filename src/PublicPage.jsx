@@ -1,5 +1,5 @@
 import DiscountBadge from "./DiscountBadge";
-import { youtubeLiveStatus } from "./public-api";
+import { youtubeLiveStatus, unlockGatedLinks } from "./public-api";
 import {
   LIVE_LINK_ID,
   visibleLive,
@@ -17,6 +17,8 @@ import {
   followerSizes,
   followerFonts,
   readableOn,
+  externalUrl,
+  inAppBrowser,
 } from "./model";
 import {
   enabled,
@@ -129,8 +131,28 @@ function FollowerStat({ socials, theme: t }) {
     </p>
   );
 }
-function LinkCard({ link: l, theme: t, preview, primary = false }) {
+function LinkCard({
+  link: l,
+  theme: t,
+  preview,
+  primary = false,
+  gate = null,
+  external = false,
+}) {
   const thumb = linkThumbnail(l);
+  const href = gate ? "#" : safeUrl(l.url);
+  function open(e) {
+    if (gate) {
+      e.preventDefault();
+      gate(l);
+      return;
+    }
+    if (!preview) track("link_click", l.id);
+    if (external && l.adult && !preview && href) {
+      e.preventDefault();
+      openLink(href, true);
+    }
+  }
   const base = l.background || (primary ? t.accent : t.card);
   const bgImage = l.backgroundImage && safeUrl(l.backgroundImage, true);
   const hero = l.featured && !primary;
@@ -142,10 +164,12 @@ function LinkCard({ link: l, theme: t, preview, primary = false }) {
         (hero ? "featured " : "") +
         (thumb && !primary ? "rich-preview" : "")
       }
-      href={safeUrl(l.url)}
-      target="_blank"
+      href={href}
+      target={gate ? undefined : "_blank"}
       rel="noopener noreferrer"
-      onClick={() => !preview && track("link_click", l.id)}
+      role={gate ? "button" : undefined}
+      aria-haspopup={gate ? "dialog" : undefined}
+      onClick={open}
       style={{
         ...highlightStyle(l),
         background: bgImage
@@ -187,7 +211,10 @@ function LinkCard({ link: l, theme: t, preview, primary = false }) {
           />
         </span>
         <span className="card-copy">
-          <strong>{l.title}</strong>
+          <strong>
+            {l.title}
+            {l.adult && <span className="adult-chip">18+</span>}
+          </strong>
           <DiscountBadge link={l} />
           {l.description && <span>{l.description}</span>}
         </span>
@@ -229,6 +256,209 @@ function LinkCard({ link: l, theme: t, preview, primary = false }) {
     </a>
   );
 }
+// One copy of Cloudflare's script serves both the analytics check and the age gate.
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  return new Promise((resolve, reject) => {
+    let s = document.getElementById("turnstile-script");
+    if (!s) {
+      s = document.createElement("script");
+      s.id = "turnstile-script";
+      s.src =
+        "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      document.head.appendChild(s);
+    }
+    s.addEventListener("load", () => resolve(window.turnstile), {
+      once: true,
+    });
+    s.addEventListener("error", reject, { once: true });
+  });
+}
+
+/** Leaves for the destination; with "external", tries the phone's own browser first. */
+function openLink(url, external) {
+  const target = external ? externalUrl(url, navigator.userAgent) : url;
+  if (target !== url) {
+    // If the hand-off does nothing (e.g. iOS before 17), open the plain address here.
+    const fallback = setTimeout(() => {
+      if (!document.hidden) location.href = url;
+    }, 1500);
+    document.addEventListener(
+      "visibilitychange",
+      () => clearTimeout(fallback),
+      {
+        once: true,
+      },
+    );
+  }
+  location.href = target;
+}
+
+const AGE_KEY = "cheryl-age-confirmed";
+// 18+ addresses released by the adult-links function, kept for this page view only.
+const unlocked = new Map();
+function ageConfirmed() {
+  try {
+    return localStorage.getItem(AGE_KEY) === "yes";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The same confirmation for every visitor: "I'm 18 or older" or "Go back".
+ * Gated links arrive without an address; it is fetched only after a Turnstile check.
+ */
+function AgeGate({ link, external, preview, onClose }) {
+  const [returning] = useState(() => !preview && ageConfirmed());
+  const [step, setStep] = useState(returning ? "opening" : "ask");
+  const box = useRef(null);
+  const token = useRef("");
+  const waiting = useRef([]);
+  const needsUnlock = !link.url && !unlocked.has(link.id);
+
+  useEffect(() => {
+    if (!returning && !preview) track("age_gate_view", link.id);
+  }, []);
+  useEffect(() => {
+    if (!needsUnlock) return;
+    let id,
+      cancelled = false;
+    const failed = () => {
+      waiting.current.splice(0).forEach(({ reject }) => reject(Error()));
+    };
+    if (!import.meta.env.VITE_TURNSTILE_SITE_KEY) return;
+    loadTurnstile()
+      .then((turnstile) => {
+        if (cancelled || !box.current) return;
+        id = turnstile.render(box.current, {
+          sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
+          theme: "light",
+          appearance: "interaction-only",
+          callback: (value) => {
+            token.current = value;
+            waiting.current.splice(0).forEach(({ resolve }) => resolve(value));
+          },
+          "expired-callback": () => {
+            token.current = "";
+          },
+          "error-callback": failed,
+        });
+      })
+      .catch(failed);
+    return () => {
+      cancelled = true;
+      failed();
+      if (id !== undefined) window.turnstile?.remove(id);
+    };
+  }, []);
+  const checkToken = () =>
+    token.current
+      ? Promise.resolve(token.current)
+      : !import.meta.env.VITE_TURNSTILE_SITE_KEY
+        ? Promise.reject(Error("Turnstile is not configured"))
+        : new Promise((resolve, reject) => {
+            waiting.current.push({ resolve, reject });
+            setTimeout(() => reject(Error("Timed out")), 20000);
+          });
+
+  async function go() {
+    setStep("opening");
+    try {
+      let url = safeUrl(link.url) || unlocked.get(link.id);
+      if (!url) {
+        for (const l of await unlockGatedLinks(await checkToken()))
+          if (safeUrl(l.url)) unlocked.set(l.id, safeUrl(l.url));
+        url = unlocked.get(link.id);
+      }
+      if (!url) throw Error("Link unavailable");
+      if (preview) {
+        window.open(url, "_blank", "noopener,noreferrer");
+        onClose();
+        return;
+      }
+      track("link_click", link.id);
+      openLink(url, external);
+    } catch {
+      setStep("error");
+    }
+  }
+  useEffect(() => {
+    if (returning) go();
+  }, []);
+  function confirm() {
+    if (!preview) {
+      try {
+        localStorage.setItem(AGE_KEY, "yes");
+      } catch {}
+      track("age_gate_confirm", link.id);
+    }
+    go();
+  }
+  function back() {
+    if (step === "ask" && !preview) track("age_gate_back", link.id);
+    onClose();
+  }
+  useEffect(() => {
+    const key = (e) => e.key === "Escape" && back();
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  });
+
+  return (
+    <div
+      className="age-gate"
+      onClick={(e) => e.target === e.currentTarget && back()}
+    >
+      <div
+        className="age-gate-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="age-gate-title"
+      >
+        {step === "ask" && (
+          <>
+            <span className="age-gate-badge" aria-hidden="true">
+              18+
+            </span>
+            <h2 id="age-gate-title">This link is for adults</h2>
+            <p>
+              <strong>{link.title}</strong> leads to content for people aged 18
+              or older.
+            </p>
+            <button className="age-gate-confirm" onClick={confirm} autoFocus>
+              I'm 18 or older
+            </button>
+            <button className="age-gate-back" onClick={back}>
+              Go back
+            </button>
+          </>
+        )}
+        {step === "opening" && (
+          <>
+            <h2 id="age-gate-title">Opening {link.title}…</h2>
+            <p className="age-gate-note">Checking your browser first.</p>
+            <button className="age-gate-back" onClick={onClose}>
+              Cancel
+            </button>
+          </>
+        )}
+        {step === "error" && (
+          <>
+            <h2 id="age-gate-title">This link didn't open</h2>
+            <p>Please close this and try again in a moment.</p>
+            <button className="age-gate-back" onClick={onClose} autoFocus>
+              Close
+            </button>
+          </>
+        )}
+        <div ref={box} className="age-gate-check" />
+      </div>
+    </div>
+  );
+}
+
 function Turnstile() {
   const ref = useRef(null);
   useEffect(() => {
@@ -244,19 +474,9 @@ function Turnstile() {
         });
       onRenew(() => id !== undefined && window.turnstile?.reset(id));
     };
-    if (window.turnstile) render();
-    else {
-      let s = document.getElementById("turnstile-script");
-      if (!s) {
-        s = document.createElement("script");
-        s.id = "turnstile-script";
-        s.src =
-          "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-        s.async = true;
-        document.head.appendChild(s);
-      }
-      s.addEventListener("load", render, { once: true });
-    }
+    loadTurnstile()
+      .then(render)
+      .catch(() => {});
     const stopEngagement = trackEngagement();
     return () => {
       cancelled = true;
@@ -271,6 +491,12 @@ function PublicPage({ site, preview = false }) {
   const { profile: p, theme: t, links, socials } = site;
   const [rememberDevice, setRemember] = useState(remembered);
   const [shareMessage, setShareMessage] = useState("");
+  const [gated, setGated] = useState(null);
+  const gateOn = p.ageGate !== false;
+  const external = p.openExternal === true;
+  // A link is gated when it is 18+ and the gate is on, or when it arrived without an
+  // address (published while the gate was on).
+  const gateFor = (l) => (l.adult && (gateOn || !l.url) ? setGated : null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000);
@@ -338,6 +564,7 @@ function PublicPage({ site, preview = false }) {
         color: t.text,
         "--text": t.text,
         "--accent": t.accent,
+        "--accent-text": readableOn(t.accent),
         "--page-background": t.background,
         colorScheme: t.mode,
         "--card": t.card,
@@ -439,7 +666,14 @@ function PublicPage({ site, preview = false }) {
         )}
         {primary && (
           <div className="primary-cta-wrap">
-            <LinkCard link={primary} theme={t} preview={preview} primary />
+            <LinkCard
+              link={primary}
+              theme={t}
+              preview={preview}
+              primary
+              gate={gateFor(primary)}
+              external={external}
+            />
           </div>
         )}
         {socials.some((s) => s.active) && (
@@ -473,7 +707,14 @@ function PublicPage({ site, preview = false }) {
             </div>
             <section className="link-list" aria-label="More links">
               {rest.map((l) => (
-                <LinkCard key={l.id} link={l} theme={t} preview={preview} />
+                <LinkCard
+                  key={l.id}
+                  link={l}
+                  theme={t}
+                  preview={preview}
+                  gate={gateFor(l)}
+                  external={external}
+                />
               ))}
             </section>
           </>
@@ -507,6 +748,15 @@ function PublicPage({ site, preview = false }) {
         Custom designs by Moowo Media
       </a>
       {shareMessage && <div className="toast">{shareMessage}</div>}
+      {gated && (
+        <AgeGate
+          key={gated.id}
+          link={gated}
+          external={external}
+          preview={preview}
+          onClose={() => setGated(null)}
+        />
+      )}
       {!preview && enabled && !blocked() && <Turnstile />}
     </div>
   );
