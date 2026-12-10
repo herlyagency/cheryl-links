@@ -239,3 +239,20 @@ Refresh loads the selected range and the preceding equally long period. Comparis
 Admin → Live now controls Automatic, Force live, and Off for @Cherylxxw. Verified public streams get a profile LIVE badge and a card above the links. Detection uses read-only YouTube OAuth, a shared three-minute database cache, and one-minute polling while a page is open. It does not start streams or expose private/unlisted broadcasts. Stale or unverified statuses are hidden. Live clicks appear in Analytics. Migration 013 keeps connection tokens private, permits display settings, and adds the virtual destination used for analytics validation.
 
 Follow [the one-time Google/Supabase setup](docs/youtube-live-setup.md), add the two OAuth client credentials in Supabase, and authorize your channel with Connect YouTube. No Google credentials go into the frontend or GitHub. The functions are `youtube-connect` and `live-status`; OAuth setup is required before automatic detection can be tested against the real channel.
+
+## 18+ links and the age gate
+
+Mark a link as **18+** in its settings (Admin → My links). Two page switches live in Admin → Appearance → 18+ links:
+
+- **Age gate on 18+ links** (on by default). An 18+ button asks every visitor "I'm 18 or older" or "Go back" before it opens. While the gate is on, `get_public_site()` publishes 18+ links without their address, so the page, `site.json` and the static export never contain it. After the visitor confirms, the page runs a Cloudflare Turnstile check and the `adult-links` Edge Function returns the addresses. The confirmation is remembered on that device. Switching the gate off makes 18+ links behave like any other link (also the fallback if Supabase is unavailable).
+- **Open 18+ links in the phone's browser** (off by default). Opens 18+ links outside Instagram's or TikTok's built-in browser: Chrome via an Android intent, or Safari through its iOS 17+ scheme. In any other browser, or if the hand-off fails, the link opens normally.
+
+Every visitor gets the same page and the same check. Nothing detects crawlers or serves them a different page. The title, description and image of an 18+ link are public, so keep them safe for work. This lowers the chance of a platform flagging the page; it does not guarantee anything.
+
+Setup: apply migrations `017_age_gate.sql` and `018_age_gate_analytics.sql`, then deploy the function. It reuses the collector's `TURNSTILE_SECRET_KEY` and `ALLOWED_ORIGINS` secrets:
+
+```bash
+supabase functions deploy adult-links --project-ref xsvtainakcubyoqlrmcy --no-verify-jwt
+```
+
+The site also needs `VITE_TURNSTILE_SITE_KEY`, which it already uses for analytics. The function runs only when someone confirms at the gate, with a daily cap of 20,000 unlocks. Admin → Analytics shows an **Age gate** card once the gate has been used: how many people saw the question, confirmed, tapped "Go back" or left, the drop-off rate, and how many opened 18+ links. Counts are per visitor ID, like Visitors.

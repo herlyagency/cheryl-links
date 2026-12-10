@@ -250,3 +250,36 @@ test("per-link highlights validate without changing older links", () => {
   site.links[0].highlight = "unknown";
   assert.throws(() => validateSite(site), /highlight/);
 });
+test("18+ settings validate and external links leave only in-app browsers", async () => {
+  const { validateSite, externalUrl, inAppBrowser } =
+    await import("../src/model.js");
+  const site = structuredClone(sample);
+  Object.assign(site.profile, { ageGate: false, openExternal: true });
+  site.links[0].adult = true;
+  assert.equal(validateSite(site), site);
+  site.links[0].adult = "yes";
+  assert.throws(() => validateSite(site));
+  site.links[0].adult = true;
+  site.profile.openExternal = "on";
+  assert.throws(() => validateSite(site));
+
+  const url = "https://onlyfans.com/example?ref=bio";
+  const instagramAndroid =
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 Instagram 356.0.0.0 Android";
+  const instagramIphone =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 356.0.0.0";
+  const safari =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+  assert.equal(inAppBrowser(instagramIphone), true);
+  assert.equal(inAppBrowser(safari), false);
+  assert.equal(
+    externalUrl(url, instagramAndroid),
+    "intent://onlyfans.com/example?ref=bio#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fonlyfans.com%2Fexample%3Fref%3Dbio;end",
+  );
+  assert.equal(
+    externalUrl(url, instagramIphone),
+    "x-safari-https://onlyfans.com/example?ref=bio",
+  );
+  assert.equal(externalUrl(url, safari), url, "already in a real browser");
+  assert.equal(externalUrl("mailto:a@b.co", instagramIphone), "mailto:a@b.co");
+});

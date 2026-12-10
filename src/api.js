@@ -98,6 +98,15 @@ export async function summaryStats(from, to, tz) {
   if (error) throw error;
   return data;
 }
+/** Age-gate funnel; null if it can't be read (e.g. migration 018 not applied yet). */
+export async function ageGateStats(from, to) {
+  if (!db) return null;
+  const { data, error } = await db.rpc("age_gate_summary", {
+    p_from: from,
+    p_to: to,
+  });
+  return error ? null : data;
+}
 /** Raw events, used only for the CSV export. */
 export async function stats(from, to) {
   if (!db) return { events: [], limited: false };

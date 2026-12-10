@@ -68,6 +68,10 @@ export function validEvent(data) {
     case "share":
       return data.link_id == null;
     case "link_click":
+    // Age-gate funnel: sheet shown, "I'm 18 or older", "Go back". Each names the 18+ link.
+    case "age_gate_view":
+    case "age_gate_confirm":
+    case "age_gate_back":
       return uuid(data.link_id);
     case "engagement":
       return (

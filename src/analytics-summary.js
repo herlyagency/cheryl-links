@@ -154,6 +154,25 @@ export function destinations(rows = [], site, totalClicks = 0) {
     .sort((a, b) => b.clicks - a.clicks || a.title.localeCompare(b.title));
 }
 
+/**
+ * People through the 18+ age gate. Drop-off is everyone who saw the question and
+ * did not confirm ("Go back" or just left). Null when the gate saw no use.
+ */
+export function ageGateFunnel(row) {
+  if (!row || (!row.saw && !row.opened)) return null;
+  const saw = row.saw || 0;
+  const confirmed = Math.min(row.confirmed || 0, saw);
+  const wentBack = Math.min(row.went_back || 0, saw - confirmed);
+  return {
+    saw,
+    confirmed,
+    wentBack,
+    left: saw - confirmed - wentBack,
+    opened: row.opened || 0,
+    dropOff: saw ? ((saw - confirmed) / saw) * 100 : null,
+  };
+}
+
 export function previousRange(from, to) {
   const end = Date.parse(from),
     duration = Date.parse(to) - end;

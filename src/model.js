@@ -383,6 +383,12 @@ export function validateSite(site) {
     throw Error("Choose a supported follower count and main button style.");
   if (!["auto", "manual", "off"].includes(site.profile.liveMode ?? "auto"))
     throw Error("Choose a supported Live now mode.");
+  if (
+    typeof (site.profile.ageGate ?? true) !== "boolean" ||
+    typeof (site.profile.openExternal ?? false) !== "boolean" ||
+    site.links.some((l) => typeof (l.adult ?? false) !== "boolean")
+  )
+    throw Error("Choose on or off for the 18+ settings.");
   if (site.profile.liveMode === "manual" && !liveUrl(site.profile.liveUrl))
     throw Error("Add a valid YouTube live or video URL.");
   if (!site.profile.display_name.trim()) throw Error("Add a display name.");
@@ -504,6 +510,29 @@ export function attribution(referrer, search, ua = "") {
     campaign: (p.get("utm_campaign") || "").slice(0, 100),
     referrer: host,
   };
+}
+/** True inside an app's built-in browser (Instagram, TikTok, …). */
+export function inAppBrowser(ua = "") {
+  return IN_APP.some(([pattern]) => pattern.test(ua));
+}
+/**
+ * The address to open so an https link leaves an app's built-in browser:
+ * Chrome via an Android intent (falling back to the plain address), Safari via
+ * its iOS 17+ scheme. Anything else, or any other browser, keeps the plain address.
+ */
+export function externalUrl(url, ua = "") {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return url;
+  }
+  if (u.protocol !== "https:" || !inAppBrowser(ua)) return url;
+  const rest = u.host + u.pathname + u.search;
+  if (/Android/.test(ua))
+    return `intent://${rest}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end`;
+  if (/iPhone|iPad|iPod/.test(ua)) return `x-safari-https://${rest}${u.hash}`;
+  return url;
 }
 export function deviceType(ua, touchPoints = 0) {
   // iPadOS Safari reports a desktop Mac User-Agent; only touch support gives it away.

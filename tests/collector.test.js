@@ -13,7 +13,15 @@ const source = (
     new URL("../supabase/functions/collect/handler.ts", import.meta.url),
     "utf8",
   )
-).replace(/(['"])\.\/security\.js\1/, JSON.stringify(security));
+)
+  .replace(/(['"])\.\/security\.js\1/, JSON.stringify(security))
+  .replace(
+    /(['"])\.\.\/_shared\/turnstile\.js\1/,
+    JSON.stringify(
+      new URL("../supabase/functions/_shared/turnstile.js", import.meta.url)
+        .href,
+    ),
+  );
 const { code } = await transformWithEsbuild(source, "handler.ts", {
   loader: "ts",
   target: "esnext",
@@ -351,4 +359,35 @@ test("refusals caused by the global daily cap are counted as dropped", async () 
     429,
   );
   assert.deepEqual(calls, ["global-requests", "dropped"]);
+});
+test("collector accepts age-gate events for a published link and rejects the rest", async (t) => {
+  turnstileOk(t);
+  const f = fixture();
+  const session = await newSession(f);
+  const link = sample.links[1].id;
+  const event = (event_type, link_id = link) => ({
+    action: "event",
+    session,
+    event_type,
+    event_id: crypto.randomUUID(),
+    link_id,
+  });
+  for (const type of ["age_gate_view", "age_gate_confirm", "age_gate_back"])
+    assert.equal((await f.handle(req(event(type)))).status, 204, type);
+  assert.deepEqual(
+    f.inserted.map((row) => [row.event_type, row.link_id]),
+    [
+      ["age_gate_view", link],
+      ["age_gate_confirm", link],
+      ["age_gate_back", link],
+    ],
+  );
+  assert.equal((await f.handle(req(event("age_gate_view", null)))).status, 400);
+  assert.equal(
+    (await f.handle(req(event("age_gate_view", crypto.randomUUID())))).status,
+    400,
+    "unknown link",
+  );
+  assert.equal((await f.handle(req(event("age_gate_skip")))).status, 400);
+  assert.equal(f.inserted.length, 3);
 });

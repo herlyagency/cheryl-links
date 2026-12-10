@@ -27,6 +27,20 @@ export async function publicSite() {
   return data;
 }
 
+/** 18+ link addresses, released by the adult-links function after its Turnstile check. */
+export async function unlockGatedLinks(token) {
+  if (!configured) throw Error("Age gate unavailable");
+  const response = await fetch(`${url}/functions/v1/adult-links`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw Error("Age gate unavailable");
+  const { links } = await response.json();
+  return Array.isArray(links) ? links : [];
+}
+
 export async function followerTotal() {
   if (!configured) return null;
   const response = await fetch(`${url}/rest/v1/rpc/get_follower_total`, {

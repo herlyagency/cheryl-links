@@ -294,6 +294,7 @@ function LinkEditor({ site, setSite, notify }) {
                   featured: false,
                   highlight: "none",
                   highlightIntensity: 2,
+                  adult: false,
                   start: "",
                   end: "",
                   background: "",
@@ -405,7 +406,21 @@ function LinkEditor({ site, setSite, notify }) {
                     value={l.featured}
                     onChange={(v) => update(l.id, { featured: v })}
                   />
+                  <Toggle
+                    label="18+ link"
+                    value={l.adult}
+                    onChange={(v) => update(l.id, { adult: v })}
+                  />
                 </div>
+                {l.adult && (
+                  <p className="muted small">
+                    {site.profile.ageGate !== false
+                      ? "Visitors confirm they're 18 or older before this opens. Its address stays out of the public page."
+                      : "The age gate is off, so this opens like any other link."}{" "}
+                    The title, description and image are visible to everyone:
+                    keep them safe for work.
+                  </p>
+                )}
                 <div className="discount-controls">
                   <Toggle
                     label="Show discount badge"
@@ -1090,6 +1105,29 @@ function Appearance({ site, setSite, notify }) {
           maxLength={120}
           onChange={(e) => profile({ footer: e.target.value })}
         />
+      </section>
+      <section className="panel">
+        <h3>18+ links</h3>
+        <p className="muted small">
+          Mark a link as 18+ in its settings. Every visitor sees the same page:
+          18+ buttons ask &ldquo;I&rsquo;m 18 or older&rdquo; before opening,
+          and their addresses are only sent after a quick bot check.
+        </p>
+        <Toggle
+          label="Age gate on 18+ links"
+          value={p.ageGate !== false}
+          onChange={(v) => profile({ ageGate: v })}
+        />
+        <Toggle
+          label="Open 18+ links in the phone's browser"
+          value={p.openExternal === true}
+          onChange={(v) => profile({ openExternal: v })}
+        />
+        <p className="muted small">
+          Leaves Instagram's or TikTok's built-in browser so fans land where
+          they're already signed in. Works on Android (Chrome) and iPhone (iOS
+          17+); otherwise the link opens normally.
+        </p>
       </section>
       <section className="panel">
         <h3>Main button & follower count</h3>

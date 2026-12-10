@@ -3930,3 +3930,118 @@ summary {
   width: 9px;
   height: 9px;
 }
+
+/* 18+ links: small chip on the button, and the age confirmation sheet. */
+.adult-chip {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font:
+    700 10px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+  vertical-align: 2px;
+  opacity: 0.75;
+}
+.age-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  background: #00000066;
+  animation: age-gate-fade 0.18s ease-out;
+}
+.age-gate-sheet {
+  width: 100%;
+  max-width: 420px;
+  padding: 26px 22px 18px;
+  border-radius: 22px;
+  background: var(--card, #fff);
+  color: var(--text, #302e2a);
+  text-align: center;
+  box-shadow: 0 18px 50px #00000033;
+  animation: age-gate-rise 0.22s ease-out;
+}
+.age-gate-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: var(--accent, #c74f36);
+  color: var(--accent-text, #fff);
+  font:
+    800 15px/1 Inter,
+    system-ui,
+    sans-serif;
+}
+.age-gate-sheet h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+}
+.age-gate-sheet p {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.45;
+  opacity: 0.8;
+}
+.age-gate-sheet button {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: 14px;
+  font:
+    700 16px/1 Inter,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.age-gate-confirm {
+  margin-bottom: 8px;
+  background: var(--accent, #c74f36);
+  color: var(--accent-text, #fff);
+}
+.age-gate-back {
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+}
+.age-gate-check:empty {
+  display: none;
+}
+.age-gate-check {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+@media (min-width: 640px) {
+  .age-gate {
+    align-items: center;
+  }
+}
+@keyframes age-gate-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes age-gate-rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .age-gate,
+  .age-gate-sheet {
+    animation: none;
+  }
+}

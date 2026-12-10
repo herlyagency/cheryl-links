@@ -9,6 +9,7 @@ import {
   change,
   DIRECT,
   OTHER_COLOR,
+  ageGateFunnel,
 } from "../src/analytics-summary.js";
 const LIVE = "cc11aa22-bb33-4dd4-8ee5-ff6677889900";
 const site = {
@@ -96,4 +97,32 @@ test("comparisons use equal periods and handle zero baselines and unavailable da
   assert.equal(change(0, 0), 0);
   assert.equal(change(10, undefined), null);
   assert.throws(() => previousRange("bad", "bad"));
+});
+test("age-gate funnel: drop-off is everyone asked who didn't confirm", () => {
+  const funnel = ageGateFunnel({
+    saw: 10,
+    confirmed: 7,
+    went_back: 2,
+    opened: 8,
+  });
+  assert.deepEqual(funnel, {
+    saw: 10,
+    confirmed: 7,
+    wentBack: 2,
+    left: 1,
+    opened: 8,
+    dropOff: 30,
+  });
+  assert.equal(ageGateFunnel(null), null);
+  assert.equal(
+    ageGateFunnel({ saw: 0, confirmed: 0, went_back: 0, opened: 0 }),
+    null,
+  );
+  // Only returning fans (no one asked): the card still shows opens, drop-off unknown.
+  assert.equal(ageGateFunnel({ saw: 0, opened: 3 }).dropOff, null);
+  // Never more confirmations or "go back" than people asked.
+  assert.deepEqual(
+    ageGateFunnel({ saw: 2, confirmed: 5, went_back: 1, opened: 0 }),
+    { saw: 2, confirmed: 2, wentBack: 0, left: 0, opened: 0, dropOff: 0 },
+  );
 });
