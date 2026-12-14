@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build && node scripts/routes.mjs",
+    "build": "vite build && vite build --ssr src/ssr.jsx --outDir dist-ssr && node scripts/routes.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.js"
   },

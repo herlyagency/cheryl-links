@@ -268,6 +268,17 @@ const headExtras =
     .replace(/</g, "\\u003c")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029")}</script>`;
+// Prerender the public page into the HTML so visitors see it before the JavaScript
+// arrives. If that fails for any reason, the page still renders in the browser.
+let prerendered = "";
+try {
+  const { render } = await import(
+    new URL("../dist-ssr/ssr.js", import.meta.url)
+  );
+  prerendered = render(published);
+} catch (e) {
+  console.warn("Prerender skipped:", e.message);
+}
 for (const file of [
   "dist/index.html",
   "dist/admin/index.html",
@@ -280,7 +291,12 @@ for (const file of [
     );
     if (file !== "dist/admin/index.html")
       // A function replacement keeps "$" in published text from acting as a pattern.
-      html = html.replace("</head>", () => `${headExtras}</head>`);
+      html = html
+        .replace("</head>", () => `${headExtras}</head>`)
+        .replace(
+          '<div id="root"></div>',
+          () => `<div id="root">${prerendered}</div>`,
+        );
     await writeFile(file, html);
   } catch (e) {
     if (e.code !== "ENOENT") throw e;
