@@ -4045,3 +4045,48 @@ summary {
     animation: none;
   }
 }
+
+/* YouTube links: tap-to-play player inside the card. */
+.youtube-player {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  background: #000;
+}
+.youtube-player button {
+  all: unset;
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.youtube-player button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+.youtube-player img,
+.youtube-player iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+.youtube-play {
+  position: relative;
+  display: grid;
+  filter: drop-shadow(0 2px 8px #0006);
+  transition: transform 0.15s;
+}
+.youtube-player button:hover .youtube-play {
+  transform: scale(1.08);
+}
+.video-card > .card-inner {
+  color: inherit;
+  text-decoration: none;
+}

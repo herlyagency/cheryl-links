@@ -283,3 +283,22 @@ test("18+ settings validate and external links leave only in-app browsers", asyn
   assert.equal(externalUrl(url, safari), url, "already in a real browser");
   assert.equal(externalUrl("mailto:a@b.co", instagramIphone), "mailto:a@b.co");
 });
+
+test("youtube links give a playable video id", async () => {
+  const { youtubeId } = await import("../src/model.js");
+  const id = "dQw4w9WgXcQ";
+  for (const url of [
+    `https://youtu.be/${id}`,
+    `https://www.youtube.com/watch?v=${id}&t=5`,
+    `https://m.youtube.com/watch?v=${id}`,
+    `https://youtube.com/shorts/${id}`,
+  ])
+    assert.equal(youtubeId(url), id);
+  for (const url of [
+    "https://youtube.com/@cherylxxw",
+    `https://youtube.com.evil.com/watch?v=${id}`,
+    "https://instagram.com/p/abc",
+    "",
+  ])
+    assert.equal(youtubeId(url), "");
+});

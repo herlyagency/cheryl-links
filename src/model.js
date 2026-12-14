@@ -597,7 +597,8 @@ export function applyMood(site, mood, keepLinkStyles = false) {
   };
 }
 
-export function automaticThumbnail(destination) {
+/** The 11-character video id of a YouTube watch, youtu.be, Shorts, embed or live link, or "". */
+export function youtubeId(destination) {
   try {
     const url = new URL(safeUrl(destination));
     const host = url.hostname.toLowerCase();
@@ -616,12 +617,15 @@ export function automaticThumbnail(destination) {
       else if (/^\/(shorts|embed|live)\//.test(url.pathname))
         id = url.pathname.split("/")[2];
     }
-    return /^[a-zA-Z0-9_-]{11}$/.test(id || "")
-      ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
-      : "";
+    return /^[a-zA-Z0-9_-]{11}$/.test(id || "") ? id : "";
   } catch {
     return "";
   }
+}
+
+export function automaticThumbnail(destination) {
+  const id = youtubeId(destination);
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "";
 }
 
 export function linkThumbnail(link) {

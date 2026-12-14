@@ -19,6 +19,7 @@ import {
   readableOn,
   externalUrl,
   inAppBrowser,
+  youtubeId,
 } from "./model";
 import {
   enabled,
@@ -93,6 +94,73 @@ function iconSource(link) {
     linkThumbnail(link)
   );
 }
+// Warms up YouTube's servers when a visitor heads for a video, before they tap.
+let youtubeWarm = false;
+function warmYouTube() {
+  if (youtubeWarm) return;
+  youtubeWarm = true;
+  for (const href of [
+    "https://www.youtube-nocookie.com",
+    "https://www.google.com",
+    "https://i.ytimg.com",
+  ]) {
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = href;
+    document.head.appendChild(link);
+  }
+}
+// Shows the thumbnail with a play button; YouTube's player (about 1 MB) loads only
+// when tapped, so videos cost nothing until someone wants to watch.
+function YouTubePlayer({ id, thumb, srcSet, title, onPlay }) {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <div className="youtube-player" onPointerOver={warmYouTube}>
+      {playing ? (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`}
+          title={title || "YouTube video"}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      ) : (
+        <button
+          type="button"
+          aria-label={`Play ${title || "video"}`}
+          onPointerDown={warmYouTube}
+          onClick={() => {
+            setPlaying(true);
+            onPlay();
+          }}
+        >
+          <img
+            src={thumb || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
+            srcSet={safeSrcSet(srcSet)}
+            sizes={
+              srcSet
+                ? "(max-width: 520px) calc(100vw - 80px), 440px"
+                : undefined
+            }
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+          />
+          <span className="youtube-play" aria-hidden="true">
+            <svg viewBox="0 0 68 48" width="68" height="48">
+              <path
+                d="M66.5 7.7A8.5 8.5 0 0 0 60.5 1.7C55.2.3 34 .3 34 .3S12.8.3 7.5 1.7a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6c5.3 1.4 26.5 1.4 26.5 1.4s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z"
+                fill="#f00"
+              />
+              <path d="M45 24 27 14v20z" fill="#fff" />
+            </svg>
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
 function FollowerStat({ socials, theme: t }) {
   const total = socialFollowerTotal(socials);
   if (total == null) return null;
@@ -155,21 +223,31 @@ function LinkCard({
   }
   const base = l.background || (primary ? t.accent : t.card);
   const bgImage = l.backgroundImage && safeUrl(l.backgroundImage, true);
-  const hero = l.featured && !primary;
+  // YouTube links play right on the page. 18+ and gated links always leave the page.
+  const video = !primary && !gate && !l.adult ? youtubeId(l.url) : "";
+  const hero = l.featured && !primary && !video;
+  // A video card can't be one big link (the player sits inside it), so only its
+  // title row links out.
+  const linkProps = {
+    href,
+    target: gate ? undefined : "_blank",
+    rel: "noopener noreferrer",
+    role: gate ? "button" : undefined,
+    "aria-haspopup": gate ? "dialog" : undefined,
+    onClick: open,
+  };
+  const Card = video ? "div" : "a";
+  const Inner = video ? "a" : "div";
   return (
-    <a
+    <Card
       className={
         `link-card highlight-${Object.hasOwn(highlightOptions, l.highlight) ? l.highlight : "none"} ` +
         (primary ? "primary-cta " : "") +
         (hero ? "featured " : "") +
-        (thumb && !primary ? "rich-preview" : "")
+        (thumb && !primary ? "rich-preview " : "") +
+        (video ? "video-card" : "")
       }
-      href={href}
-      target={gate ? undefined : "_blank"}
-      rel="noopener noreferrer"
-      role={gate ? "button" : undefined}
-      aria-haspopup={gate ? "dialog" : undefined}
-      onClick={open}
+      {...(video ? {} : linkProps)}
       style={{
         ...highlightStyle(l),
         background: bgImage
@@ -184,7 +262,16 @@ function LinkCard({
       {["shine", "glow"].includes(l.highlight) && (
         <span className="link-highlight" aria-hidden="true" />
       )}
-      {!l.featured && !primary && thumb && (
+      {video && (
+        <YouTubePlayer
+          id={video}
+          thumb={thumb}
+          srcSet={l.thumbnailSrcset}
+          title={l.title}
+          onPlay={() => !preview && track("link_click", l.id)}
+        />
+      )}
+      {!video && !l.featured && !primary && thumb && (
         <div className="rich-preview-image">
           <LinkImage
             src={thumb}
@@ -200,7 +287,7 @@ function LinkCard({
           LATEST & GREATEST <span>↗</span>
         </span>
       )}
-      <div className="card-inner">
+      <Inner className="card-inner" {...(video ? linkProps : {})}>
         <span className="card-icon">
           <LinkImage
             key={iconSource(l)}
@@ -225,7 +312,7 @@ function LinkCard({
         ) : (
           <ArrowUpRight size={18} className="card-arrow" />
         )}
-      </div>
+      </Inner>
       {hero &&
         (thumb ? (
           <LinkImage
@@ -253,7 +340,7 @@ function LinkCard({
             </span>
           </div>
         ))}
-    </a>
+    </Card>
   );
 }
 // One copy of Cloudflare's script serves both the analytics check and the age gate.
@@ -489,7 +576,14 @@ function Turnstile() {
 }
 function PublicPage({ site, preview = false }) {
   const { profile: p, theme: t, links, socials } = site;
-  const [rememberDevice, setRemember] = useState(remembered);
+  // Browser-only state starts empty and is read after mount, so the prerendered HTML
+  // (scripts/static-site.mjs) matches the first render.
+  const [rememberDevice, setRemember] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setRemember(remembered());
+    setMounted(true);
+  }, []);
   const [shareMessage, setShareMessage] = useState("");
   const [gated, setGated] = useState(null);
   const gateOn = p.ageGate !== false;
@@ -757,7 +851,7 @@ function PublicPage({ site, preview = false }) {
           onClose={() => setGated(null)}
         />
       )}
-      {!preview && enabled && !blocked() && <Turnstile />}
+      {mounted && !preview && enabled && !blocked() && <Turnstile />}
     </div>
   );
 }
