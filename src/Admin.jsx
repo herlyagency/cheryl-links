@@ -34,6 +34,7 @@ import {
   Copy,
   Save,
   CheckCircle2,
+  RefreshCw,
 } from "lucide-react";
 import {
   presets,
@@ -53,6 +54,7 @@ import {
   loadDraft,
   saveDraft,
   publish,
+  forceDeploy,
   upload,
 } from "./api";
 import PublicPage from "./PublicPage";
@@ -1481,6 +1483,22 @@ function Admin() {
       setBusy(false);
     }
   }
+  async function forceUpdate() {
+    setBusy(true);
+    try {
+      await publish(site);
+      baseline.current = JSON.stringify(site);
+      setDirty(false);
+      await forceDeploy();
+      notify(
+        "Published and deploying. The live site updates in about 2 minutes.",
+      );
+    } catch (e) {
+      notify(e.message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
   if (checking) return <div className="loading">Checking access…</div>;
   if (!authenticated)
     return (
@@ -1595,6 +1613,17 @@ function Admin() {
               {busy ? "Saving…" : "Publish changes"}
               <ArrowUpRight size={16} />
             </button>
+            {configured && (
+              <button
+                className="button"
+                disabled={busy}
+                onClick={forceUpdate}
+                title="Publish and deploy the live site now instead of waiting for the hourly update"
+              >
+                <RefreshCw size={15} />
+                Force update
+              </button>
+            )}
           </div>
         </header>
         {!configured && (

@@ -23,3 +23,6 @@ verify_jwt = false
 [functions.live-status]
 verify_jwt = false
 # Public read endpoint with a shared private three-minute cache and atomic lease.
+[functions.deploy-now]
+verify_jwt = false
+# Owner JWT verified inside the handler; starts the GitHub Pages deploy.

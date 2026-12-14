@@ -50,6 +50,16 @@ export async function publish(site) {
   const { error } = await db.rpc("publish_site");
   if (error) throw error;
 }
+/** Starts the GitHub Pages deploy now instead of waiting for the hourly run. */
+export async function forceDeploy() {
+  if (!db) throw Error("Connect Supabase to deploy.");
+  const { data, error } = await db.functions.invoke("deploy-now", { body: {} });
+  if (error || !data?.ok)
+    throw Error(
+      data?.error ||
+        "Force update unavailable. Check the deploy-now function and its GitHub token.",
+    );
+}
 export async function upload(file) {
   if (!db)
     throw Error(
