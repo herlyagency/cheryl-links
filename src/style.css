@@ -120,6 +120,57 @@ h3 {
 .admin-brand > span {
   color: #c74f36;
 }
+#instagram-prompt:not([hidden]) {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 40px 24px;
+  background: #faf7f2;
+  text-align: center;
+}
+.browser-guide {
+  width: min(100%, 340px);
+  min-width: 0;
+  text-wrap: balance;
+}
+.browser-guide svg {
+  color: #b34630;
+  margin: 0 auto 24px;
+}
+.browser-guide h1 {
+  font: 400 clamp(30px, 8.8vw, 37px) / 1.1 Georgia, serif;
+  letter-spacing: -0.04em;
+  margin-bottom: 16px;
+}
+.browser-guide strong {
+  display: inline-block;
+  background: #ebe5dc;
+  border-radius: 8px;
+  padding: 0 7px;
+  line-height: 1.35;
+  letter-spacing: 1px;
+}
+.browser-guide button {
+  width: 100%;
+  margin: 30px 0 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #302e2a;
+  color: white;
+  font-weight: 600;
+}
+.browser-guide button:active {
+  background: #554f47;
+}
+#copy-help {
+  font-size: 14px;
+  color: #635d55;
+}
+#manual-link {
+  font-size: 16px;
+  margin-top: 12px;
+}
 .public-page {
   min-height: 100dvh;
   padding: 28px max(24px, env(safe-area-inset-right)) 30px

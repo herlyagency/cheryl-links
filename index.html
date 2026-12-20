@@ -38,8 +38,73 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <style>
+      /* The export inserts live links into #root before React starts. */
+      #instagram-prompt:not([hidden]) ~ #root {
+        display: none !important;
+      }
+    </style>
   </head>
   <body>
+    <main id="instagram-prompt" hidden>
+      <div class="browser-guide">
+        <svg
+          width="56"
+          height="56"
+          viewBox="0 0 56 56"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="5" y="8" width="46" height="40" rx="8" />
+          <path d="M5 20h46M12 14h1m4 0h1m4 0h1M21 41l14-14m-11 0h11v11" />
+        </svg>
+        <h1>Open in your browser</h1>
+        <p>
+          To see Cheryl’s links, tap <strong aria-label="More">•••</strong> at
+          the top right and choose <b>Open in external browser</b>.
+        </p>
+        <button type="button" id="copy-link">Copy link</button>
+        <p id="copy-help" role="status">
+          Or copy the link and paste it into your browser.
+        </p>
+        <input
+          id="manual-link"
+          type="text"
+          aria-label="Link to copy"
+          readonly
+          hidden
+        />
+      </div>
+    </main>
+    <script>
+      // Run before the next element is parsed, even if the app bundle stalls.
+      // Referrers and campaign tags can follow visitors into their browser.
+      if (
+        /Instagram/i.test(navigator.userAgent) &&
+        location.pathname.replace(/\/$/, "") !== "/admin"
+      ) {
+        document.getElementById("instagram-prompt").hidden = false;
+        const help = document.getElementById("copy-help");
+        const field = document.getElementById("manual-link");
+        document.getElementById("copy-link").onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(location.href);
+            field.hidden = true;
+            help.textContent = "Link copied. Paste it into your browser.";
+          } catch {
+            help.textContent = "Press and hold the link below to copy it.";
+            field.value = location.href;
+            field.hidden = false;
+            field.focus();
+            field.select();
+          }
+        };
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
