@@ -62,15 +62,15 @@
           <rect x="5" y="8" width="46" height="40" rx="8" />
           <path d="M5 20h46M12 14h1m4 0h1m4 0h1M21 41l14-14m-11 0h11v11" />
         </svg>
-        <h1>Open in your browser</h1>
-        <p>
-          To see Cheryl’s links, tap <strong aria-label="More">•••</strong> at
-          the top right and choose <b>Open in external browser</b>.
+        <h1>Cheryl’s links</h1>
+        <p class="browser-domain">cherylxxw.com</p>
+        <a id="open-browser" hidden>Open in external browser</a>
+        <p id="browser-help" role="status">
+          Tap <strong aria-label="More">•••</strong> at the top right and choose
+          <b>Open in external browser</b>.
         </p>
         <button type="button" id="copy-link">Copy link</button>
-        <p id="copy-help" role="status">
-          Or copy the link and paste it into your browser.
-        </p>
+        <p id="copy-help" role="status"></p>
         <input
           id="manual-link"
           type="text"
@@ -88,6 +88,51 @@
         location.pathname.replace(/\/$/, "") !== "/admin"
       ) {
         document.getElementById("instagram-prompt").hidden = false;
+        const open = document.getElementById("open-browser");
+        const menu = document.getElementById("browser-help");
+        const ua = navigator.userAgent;
+        const ios = /iPhone|iPad|iPod/.test(ua);
+        // Only hand off this page. Never accept a redirect target from a query parameter.
+        if (location.protocol === "https:") {
+          if (ios) {
+            open.href =
+              "instagram://extbrowser/?url=" +
+              encodeURIComponent(location.href);
+          } else if (
+            /Android/.test(ua) &&
+            !location.hash.includes("#Intent;")
+          ) {
+            // Let Android resolve the browser instead of requiring Chrome.
+            open.href =
+              "intent://" +
+              location.href.slice("https://".length) +
+              "#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end";
+          }
+        }
+        if (open.href) {
+          open.hidden = false;
+          menu.hidden = true;
+          // Keep the native anchor gesture. If the app ignores it, show the fallback.
+          open.onclick = () => {
+            menu.hidden = false;
+          };
+          if (ios && !document.hidden) {
+            // Some iOS versions show Instagram's confirmation on arrival. Never
+            // retry on reload or after cancellation, or if storage is unavailable.
+            try {
+              const key = "instagram-browser-requested";
+              if (!sessionStorage.getItem(key)) {
+                sessionStorage.setItem(key, "1");
+                const request = document.createElement("meta");
+                request.httpEquiv = "refresh";
+                request.content = "0;url=" + open.href;
+                document.head.append(request);
+              }
+            } catch {
+              // The direct link remains available in private browsing.
+            }
+          }
+        }
         const help = document.getElementById("copy-help");
         const field = document.getElementById("manual-link");
         document.getElementById("copy-link").onclick = async () => {
