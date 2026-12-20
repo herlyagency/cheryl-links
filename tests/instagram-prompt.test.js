@@ -13,27 +13,96 @@ const android =
 const ios = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1) Mobile/22B83";
 const url = "https://cherylxxw.com/?utm_source=instagram&ref=a%2Bb#links";
 
-function visit(userAgent, href = url, clipboard) {
+function visit(
+  userAgent,
+  href = url,
+  clipboard,
+  sessionStorage = new MapStorage(),
+) {
   const prompt = { hidden: true };
+  const link = { hidden: true };
+  const menu = { hidden: false };
+  const requests = [];
   const button = {};
   const status = {};
   const field = { hidden: true, focus() {}, select() {} };
   const elements = {
     "instagram-prompt": prompt,
+    "open-browser": link,
+    "browser-help": menu,
     "copy-link": button,
     "copy-help": status,
     "manual-link": field,
   };
   runInNewContext(script, {
     navigator: { userAgent, clipboard },
+    sessionStorage,
     location: new URL(href),
     document: {
+      createElement: (tag) => ({ tag }),
+      head: { append: (element) => requests.push(element) },
       referrer: "https://l.instagram.com/",
       getElementById: (id) => elements[id],
     },
   });
-  return { prompt, button, status, field };
+  return { prompt, button, status, field, link, menu, requests };
 }
+
+class MapStorage extends Map {
+  getItem(key) {
+    return this.get(key);
+  }
+  setItem(key, value) {
+    this.set(key, value);
+  }
+}
+
+test("iOS requests confirmation once and keeps a tap target after cancellation", () => {
+  const ua = ios + " Instagram 356.0";
+  const storage = new MapStorage();
+  const target = "instagram://extbrowser/?url=" + encodeURIComponent(url);
+  const { requests, link, menu } = visit(ua, url, undefined, storage);
+  assert.deepEqual(requests, [
+    { tag: "meta", httpEquiv: "refresh", content: "0;url=" + target },
+  ]);
+  assert.equal(link.href, target);
+  assert.equal(link.hidden, false);
+  assert.equal(menu.hidden, true);
+  link.onclick();
+  assert.equal(menu.hidden, false);
+  for (const session of [storage, null]) {
+    const retry = visit(ua, url, undefined, session);
+    assert.equal(retry.requests.length, 0);
+    assert.equal(retry.link.href, target);
+    assert.equal(retry.link.hidden, false);
+  }
+});
+
+test("Android uses a tap with the full URL and no hard-coded browser", () => {
+  const { link, menu, requests } = visit(android + " Instagram");
+  assert.equal(requests.length, 0);
+  assert.equal(link.hidden, false);
+  assert.equal(
+    link.href,
+    "intent://cherylxxw.com/?utm_source=instagram&ref=a%2Bb#links#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end",
+  );
+  assert.equal(menu.hidden, true);
+  link.onclick();
+  assert.equal(menu.hidden, false);
+});
+
+test("unsupported handoffs keep the menu instructions visible", () => {
+  for (const [agent, target] of [
+    ["Instagram", url],
+    [ios + " Instagram", "http://localhost/"],
+    [android + " Instagram", url + "#Intent;package=other;end"],
+  ]) {
+    const { link, menu, requests } = visit(agent, target);
+    assert.equal(link.hidden, true);
+    assert.equal(menu.hidden, false);
+    assert.equal(requests.length, 0);
+  }
+});
 
 test("Instagram shows the prompt on public pages only", () => {
   for (const ua of [

@@ -139,9 +139,13 @@ h3 {
   margin: 0 auto 24px;
 }
 .browser-guide h1 {
-  font: 400 clamp(30px, 8.8vw, 37px) / 1.1 Georgia, serif;
+  font: 400 clamp(34px, 10vw, 40px) / 1.1 Georgia, serif;
   letter-spacing: -0.04em;
-  margin-bottom: 16px;
+}
+.browser-domain {
+  margin: 4px 0 28px;
+  font-size: 15px;
+  color: #635d55;
 }
 .browser-guide strong {
   display: inline-block;
@@ -151,17 +155,26 @@ h3 {
   line-height: 1.35;
   letter-spacing: 1px;
 }
-.browser-guide button {
+#open-browser:not([hidden]) {
+  display: block;
   width: 100%;
-  margin: 30px 0 12px;
-  padding: 14px;
+  padding: 15px 10px;
   border-radius: 16px;
   background: #302e2a;
   color: white;
   font-weight: 600;
 }
-.browser-guide button:active {
+#open-browser:active {
   background: #554f47;
+}
+#browser-help {
+  margin-top: 20px;
+}
+#copy-link {
+  padding: 14px 20px;
+  margin-top: 4px;
+  color: #a23e2c;
+  font-weight: 600;
 }
 #copy-help {
   font-size: 14px;

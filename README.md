@@ -23,11 +23,15 @@ The source uses realistic sample copy, platform homepages, a monogram avatar, an
 
 ## Opening the bio link from Instagram
 
-When Instagram identifies itself in the browser’s user agent, the public page shows instructions to use **••• → Open in external browser**. Instagram controls the initial browser window. If that menu option is missing, **Copy link** copies the current URL, including campaign tags. If copying is blocked, the page shows the URL for manual selection.
+When Instagram identifies itself in the browser’s user agent, the public page offers **Open in external browser**. Instagram controls the initial browser window and may ask the visitor to confirm.
+
+- On iOS the page requests Instagram’s external browser dialog once per tab using its undocumented `instagram://extbrowser/` scheme. The button lets visitors request it directly if the automatic attempt is ignored or cancelled.
+- On Android the button sends a browser intent on tap. Android chooses the handler, so visitors can use a browser other than Chrome.
+- If the visitor stays in Instagram after tapping, the page shows instructions for the **•••** menu. **Copy link** copies the current URL, including campaign tags. If copying is blocked, the page shows the URL for manual selection.
 
 The prompt runs in `index.html` before the prerendered links. React skips the public page and its analytics while the prompt is visible. This depends on JavaScript and Instagram’s user agent. Referral headers and campaign tags alone never trigger the prompt. The admin route and the separate 18+ link settings are unchanged.
 
-To verify a release on iPhone and Android, tap the bio link inside Instagram. Confirm that no links flash, cancelling the menu leaves the prompt in place, and opening externally switches to the default browser. Check that the original URL opens without another prompt. Repeat with **Copy link** and paste the URL into the browser.
+To verify a release, tap the bio link inside Instagram on iPhone and Android. Record whether a dialog appears on arrival and how many taps it takes to reach the phone’s browser. Confirm the original URL opens without a second page prompt. Cancel the dialog on a separate visit and check that the links stay hidden. Test the button, menu and copy options separately.
 
 ## Architecture
 
