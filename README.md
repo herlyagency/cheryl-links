@@ -21,6 +21,14 @@ pnpm preview
 
 The source uses realistic sample copy, platform homepages, a monogram avatar, and `hello@example.com`. Replace every sample destination and the email address before publishing. No actual accounts or profile photograph were supplied.
 
+## Opening the bio link from Instagram
+
+When Instagram identifies itself in the browser’s user agent, the public page shows instructions to use **••• → Open in external browser**. Instagram controls the initial browser window. If that menu option is missing, **Copy link** copies the current URL, including campaign tags. If copying is blocked, the page shows the URL for manual selection.
+
+The prompt runs in `index.html` before the prerendered links. React skips the public page and its analytics while the prompt is visible. This depends on JavaScript and Instagram’s user agent. Referral headers and campaign tags alone never trigger the prompt. The admin route and the separate 18+ link settings are unchanged.
+
+To verify a release on iPhone and Android, tap the bio link inside Instagram. Confirm that no links flash, cancelling the menu leaves the prompt in place, and opening externally switches to the default browser. Check that the original URL opens without another prompt. Repeat with **Copy link** and paste the URL into the browser.
+
 ## Architecture
 
 - Public visitors fetch `get_public_site()` through the Supabase REST API. They cannot directly read configuration tables.
