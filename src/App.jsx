@@ -27,7 +27,7 @@ export default function App() {
         document.head.appendChild(m);
       }
       m.content = "noindex,nofollow";
-      document.title = "Your space • Cheryl";
+      document.title = "Admin • Cheryl";
       return;
     }
     const load = () =>
@@ -50,9 +50,7 @@ export default function App() {
     );
   if (admin)
     return (
-      <React.Suspense
-        fallback={<div className="loading">Loading your space…</div>}
-      >
+      <React.Suspense fallback={<div className="loading">Loading admin…</div>}>
         <Admin />
       </React.Suspense>
     );

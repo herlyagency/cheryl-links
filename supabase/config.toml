@@ -26,3 +26,7 @@ verify_jwt = false
 [functions.deploy-now]
 verify_jwt = false
 # Owner JWT verified inside the handler; starts the GitHub Pages deploy.
+
+[functions.store-catalog]
+verify_jwt = false
+# The handler verifies the owner JWT before reading the Stripe sandbox secret.
