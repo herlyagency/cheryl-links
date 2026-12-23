@@ -29,12 +29,6 @@ export default function LiveControls({ site, setSite, notify }) {
   const outcome = new URLSearchParams(location.search).get("youtube");
   return (
     <>
-      <div className="section-heading">
-        <div>
-          <h2>Live now on YouTube</h2>
-          <p>Give visitors a one-tap way to watch @Cherylxxw.</p>
-        </div>
-      </div>
       {outcome && (
         <div className="notice" role="status">
           {outcome === "connected"
@@ -45,7 +39,7 @@ export default function LiveControls({ site, setSite, notify }) {
         </div>
       )}
       <section className="panel">
-        <h3>Display mode</h3>
+        <h2>Display mode</h2>
         <label className="field">
           <span>Live now mode</span>
           <select
@@ -81,21 +75,19 @@ export default function LiveControls({ site, setSite, notify }) {
           </>
         )}
         <p className="muted small">
-          Automatic shows a LIVE badge around your profile and a watch-live card
-          above your links when a public broadcast is verified. Save and publish
-          to change the public display. Off hides both.
+          Automatic shows the badge and link only for verified public streams.
+          Publish to apply changes.
         </p>
       </section>
       <section className="panel">
-        <h3>YouTube connection</h3>
+        <h2>YouTube connection</h2>
         <p>
           <a href={CHANNEL_URL} target="_blank" rel="noopener noreferrer">
             youtube.com/@Cherylxxw
           </a>
         </p>
         <p className="small muted">
-          Read-only permission checks your broadcasts. It cannot upload videos
-          or start a stream. Visitors do not sign in.
+          Read-only access checks broadcasts. It can’t upload or start streams.
         </p>
         <p role="status">
           {connection?.connected
@@ -161,12 +153,10 @@ export default function LiveControls({ site, setSite, notify }) {
           )}
         </div>
         <p className="small muted">
-          Checks are shared across visitors and cached for three minutes. Open
-          pages refresh once a minute. API errors hide the live badge rather
-          than guessing.
+          Checks are cached for three minutes. Errors hide the live badge.
         </p>
         {!connection?.configured && connection && (
-          <details open>
+          <details>
             <summary>One-time Google setup</summary>
             <ol>
               <li>In Google Cloud, enable YouTube Data API v3.</li>

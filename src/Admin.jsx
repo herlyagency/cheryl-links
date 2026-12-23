@@ -14,7 +14,7 @@ import {
   GripVertical,
   Trash2,
   ExternalLink,
-  LayoutDashboard,
+  Rocket,
   Link as LinkIcon,
   Palette,
   Sparkles,
@@ -28,11 +28,9 @@ import {
   ChevronUp,
   ChevronDown,
   Download,
-  Settings,
+  Pencil,
   Camera,
   X,
-  Sun,
-  Moon,
   Copy,
   Save,
   CheckCircle2,
@@ -105,7 +103,7 @@ function Login({ onLogin }) {
     [busy, setBusy] = useState(false);
   return (
     <div className="login-page">
-      <a className="wordmark" href="/">
+      <a className="wordmark" href="/" aria-label="Public page">
         c<span>.</span>
       </a>
       <form
@@ -128,9 +126,7 @@ function Login({ onLogin }) {
           }
         }}
       >
-        <p className="eyebrow">YOUR SPACE, YOUR WAY</p>
-        <h1>Welcome back.</h1>
-        <p>Sign in to manage your little corner of the internet.</p>
+        <h1>Admin sign in</h1>
         <Field
           label="Email"
           type="email"
@@ -276,10 +272,6 @@ function LinkEditor({ site, setSite, notify }) {
   return (
     <>
       <div className="section-heading">
-        <div>
-          <h2>Your links</h2>
-          <p>A home for everything you’re sharing.</p>
-        </div>
         <button
           className="primary"
           onClick={() => {
@@ -344,6 +336,7 @@ function LinkEditor({ site, setSite, notify }) {
               </span>
               <button
                 className="editor-link-title"
+                aria-expanded={open === l.id}
                 onClick={() => setOpen(open === l.id ? null : l.id)}
               >
                 <strong>{l.title}</strong>
@@ -357,9 +350,11 @@ function LinkEditor({ site, setSite, notify }) {
               <button
                 className="icon-button"
                 onClick={() => setOpen(open === l.id ? null : l.id)}
-                aria-label="Edit link"
+                aria-label={`${open === l.id ? "Close" : "Edit"} ${l.title}`}
+                title={open === l.id ? "Close editor" : "Edit link"}
+                aria-expanded={open === l.id}
               >
-                <Settings size={16} />
+                {open === l.id ? <ChevronUp size={20} /> : <Pencil size={18} />}
               </button>
             </div>
             {open === l.id && (
@@ -421,8 +416,7 @@ function LinkEditor({ site, setSite, notify }) {
                     {site.profile.ageGate !== false
                       ? "Visitors confirm they're 18 or older before this opens. Its address stays out of the public page."
                       : "The age gate is off, so this opens like any other link."}{" "}
-                    The title, description and image are visible to everyone:
-                    keep them safe for work.
+                    Keep the public title, description and image safe for work.
                   </p>
                 )}
                 <div className="discount-controls">
@@ -484,8 +478,7 @@ function LinkEditor({ site, setSite, notify }) {
                         <DiscountBadge link={l} />
                       </div>
                       <p className="small muted">
-                        Displays an offer on the link. Discounts are applied by
-                        the destination website.
+                        The destination website applies the discount.
                       </p>
                     </>
                   )}
@@ -528,10 +521,6 @@ function LinkEditor({ site, setSite, notify }) {
                     </span>
                   </Field>
                 </div>
-                <p className="small muted">
-                  Draw attention to this link. Effects pause while hovering or
-                  focusing and respect reduced motion preferences.
-                </p>
                 <div className="two-columns">
                   <Field
                     label="Background (blank = theme)"
@@ -577,13 +566,13 @@ function LinkEditor({ site, setSite, notify }) {
                 />
                 <p className="muted small">
                   {automaticThumbnail(l.url)
-                    ? "YouTube thumbnail is automatic. Upload an image to override it; clear the override to use the video thumbnail."
-                    : "Rich link previews are automatic for web links. Custom images take priority; pages that hide their metadata may need an uploaded image."}
+                    ? "Clear the image to use the YouTube thumbnail."
+                    : "Custom images replace the automatic link preview."}
                 </p>
                 {previewSupported(l.url) && (
                   <button
                     type="button"
-                    className="btn"
+                    className="button"
                     onClick={() => {
                       previewRequests.current.delete(`${l.id}:${l.url}`);
                       update(l.id, { thumbnail: "", thumbnailSourceUrl: "" });
@@ -632,19 +621,21 @@ function LinkEditor({ site, setSite, notify }) {
                 <div className="link-actions">
                   <button
                     className="button"
+                    aria-label="Move up"
+                    title="Move up"
                     onClick={() => move(i, i - 1)}
                     disabled={i === 0}
                   >
-                    <ChevronUp size={14} />
-                    Move up
+                    <ChevronUp size={20} />
                   </button>
                   <button
                     className="button"
+                    aria-label="Move down"
+                    title="Move down"
                     onClick={() => move(i, i + 1)}
                     disabled={i === site.links.length - 1}
                   >
-                    <ChevronDown size={14} />
-                    Move down
+                    <ChevronDown size={20} />
                   </button>
                   <a
                     className="button"
@@ -677,8 +668,7 @@ function LinkEditor({ site, setSite, notify }) {
         ))}
       </div>
       <p className="muted small">
-        Drag the handle to reorder. Move up/down also works with a keyboard.
-        Schedules publish with the link.
+        Drag to reorder or use the arrows inside a link.
       </p>
       <SocialEditor site={site} setSite={setSite} />
     </>
@@ -709,7 +699,7 @@ function SocialEditor({ site, setSite }) {
   return (
     <section className="panel">
       <div className="panel-heading">
-        <h3>Social icons</h3>
+        <h2>Social icons</h2>
         <button
           className="button"
           onClick={() => {
@@ -726,9 +716,7 @@ function SocialEditor({ site, setSite }) {
         </button>
       </div>
       <p className="muted small">
-        Enter the current followers or subscribers for each account. Visible
-        icons contribute to the total; counts update when you edit them and
-        publish.
+        Only visible accounts count toward your total. Publish to update it.
       </p>
       {adding && (
         <form
@@ -762,7 +750,7 @@ function SocialEditor({ site, setSite }) {
             setAdding(false);
           }}
         >
-          <h4>Add an account</h4>
+          <h3>Add an account</h3>
           <label>
             Platform
             <select
@@ -808,7 +796,7 @@ function SocialEditor({ site, setSite }) {
                 min="0"
                 max="1000000000000"
                 step="1"
-                placeholder="Enter 0 for an account without followers"
+                placeholder="0"
                 value={account.followers}
                 onChange={(e) =>
                   setAccount((a) => ({ ...a, followers: e.target.value }))
@@ -893,7 +881,7 @@ function SocialEditor({ site, setSite }) {
               })
             }
           >
-            <ChevronUp size={14} />
+            <ChevronUp size={18} />
           </button>
           <button
             className="icon-button danger"
@@ -905,7 +893,7 @@ function SocialEditor({ site, setSite }) {
               }))
             }
           >
-            <X size={14} />
+            <X size={18} />
           </button>
         </div>
       ))}
@@ -927,8 +915,8 @@ function Animations({ site, setSite }) {
   return (
     <div className="appearance-editor">
       <section className="panel">
-        <h3>Page motion</h3>{" "}
-        <Field label="Motion">
+        <h2>Page motion</h2>
+        <Field label="Entrance effect">
           <select
             value={t.animation || "none"}
             onChange={(e) => theme({ animation: e.target.value })}
@@ -940,10 +928,9 @@ function Animations({ site, setSite }) {
         </Field>
       </section>
       <section className="panel">
-        <h3>Celebrations & holidays</h3>
+        <h2>Celebrations & holidays</h2>
         <p className="muted">
-          Play a decorative effect when visitors open your page. Effects finish
-          automatically and respect reduced motion preferences.
+          Effects play on page load and respect reduced motion.
         </p>
         <Field label="Celebration">
           <select
@@ -984,10 +971,6 @@ function Animations({ site, setSite }) {
         >
           Replay preview
         </button>
-        <p className="muted">
-          Save and publish to show this effect on your public page. Choose None
-          when the occasion is over.
-        </p>
       </section>
     </div>
   );
@@ -1004,17 +987,8 @@ function Appearance({ site, setSite, notify }) {
       setSite((s) => ({ ...s, profile: { ...s.profile, ...patch } }));
   return (
     <>
-      <div className="section-heading">
-        <div>
-          <h2>Make it yours</h2>
-          <p>A few thoughtful details. A space that feels like you.</p>
-        </div>
-      </div>
       <section className="panel">
-        <h3>Start with a mood</h3>
-        <p className="muted small">
-          Apply a complete look, then save and publish when ready.
-        </p>
+        <h2>Themes</h2>
         <Toggle
           label="Keep custom link styles"
           value={keepLinkStyles}
@@ -1045,7 +1019,7 @@ function Appearance({ site, setSite, notify }) {
         </div>
       </section>
       <section className="panel">
-        <h3>Profile</h3>
+        <h2>Profile</h2>
         <ImageField
           label="Profile image"
           value={p.avatar_url}
@@ -1111,11 +1085,10 @@ function Appearance({ site, setSite, notify }) {
         />
       </section>
       <section className="panel">
-        <h3>18+ links</h3>
+        <h2>18+ links</h2>
         <p className="muted small">
-          Mark a link as 18+ in its settings. Every visitor sees the same page:
-          18+ buttons ask &ldquo;I&rsquo;m 18 or older&rdquo; before opening,
-          and their addresses are only sent after a quick bot check.
+          With the age gate on, visitors must confirm their age and pass a bot
+          check before receiving an 18+ link’s address.
         </p>
         <Toggle
           label="Age gate on 18+ links"
@@ -1128,18 +1101,12 @@ function Appearance({ site, setSite, notify }) {
           onChange={(v) => profile({ openExternal: v })}
         />
         <p className="muted small">
-          Leaves Instagram's or TikTok's built-in browser so fans land where
-          they're already signed in. Works on Android (Chrome) and iPhone (iOS
-          17+); otherwise the link opens normally.
+          External opening works from Instagram and TikTok on Android and iOS
+          17+. Other browsers open the link normally.
         </p>
       </section>
       <section className="panel">
-        <h3>Main button & follower count</h3>
-        <p className="muted small">
-          The first link in your list becomes a large, high-contrast button
-          right under your name, so phone visitors see it without scrolling.
-          Reorder links to change it.
-        </p>
+        <h2>Main button & follower count</h2>
         <Toggle
           label="Show the first link as the main button"
           value={t.primaryCta !== false}
@@ -1184,12 +1151,11 @@ function Appearance({ site, setSite, notify }) {
           </Field>
         </div>
         <p className="muted small">
-          Counts come from the follower numbers in Social icons. Payment links
-          are not counted.
+          Edit counts in My links → Social icons. Payment links are excluded.
         </p>
       </section>
       <section className="panel">
-        <h3>Colors & typography</h3>
+        <h2>Colors & typography</h2>
         <div className="two-columns">
           {[
             ["background", "Background"],
@@ -1244,7 +1210,7 @@ function Appearance({ site, setSite, notify }) {
         />
       </section>
       <section className="panel">
-        <h3>Shape & spacing</h3>
+        <h2>Shape & spacing</h2>
         <Field label="Card look">
           <select
             value={t.look || "classic"}
@@ -1289,18 +1255,11 @@ function Tools({ site, notify }) {
   const [previewVersion, setPreviewVersion] = useState(0);
   return (
     <>
-      <div className="section-heading">
-        <div>
-          <h2>Ready to share</h2>
-          <p>One link. All your favorite places.</p>
-        </div>
-      </div>
       <section className="panel">
-        <h3>Link sharing preview</h3>
+        <h2>Link sharing preview</h2>
         <p className="muted">
-          Your published profile photo and background appear when someone shares
-          cherylxxw.com. Upload your profile photo in Appearance, then publish.
-          Updates can take a minute; messaging apps may cache older previews.
+          Publish your photo and background in Appearance. Messaging apps may
+          keep an older preview.
         </p>
         <img
           className="sharing-preview"
@@ -1316,15 +1275,18 @@ function Tools({ site, notify }) {
           className="button"
           onClick={() => setPreviewVersion(Date.now())}
         >
+          <RefreshCw size={18} />
           Refresh preview
         </button>
       </section>
       <section className="panel">
-        <h3>Your address</h3>
+        <h2>Your address</h2>
         <div className="address">
           cherylxxw.com
           <button
             className="button"
+            aria-label="Copy page address"
+            title="Copy page address"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText("https://cherylxxw.com");
@@ -1337,14 +1299,9 @@ function Tools({ site, notify }) {
               }
             }}
           >
-            <Copy size={14} />
-            Copy
+            <Copy size={18} />
           </button>
         </div>
-        <p className="small muted">
-          Tag social profiles with ?utm_source=instagram&utm_medium=bio to
-          improve attribution.
-        </p>
         <button
           className="button"
           onClick={async () => {
@@ -1369,10 +1326,7 @@ function Tools({ site, notify }) {
         </button>
       </section>
       <section className="panel">
-        <h3>Keep a copy</h3>
-        <p className="muted">
-          Export your current draft, including appearance and links.
-        </p>
+        <h2>Draft backup</h2>
         <button
           className="button"
           onClick={() =>
@@ -1388,17 +1342,25 @@ function Tools({ site, notify }) {
         </button>
       </section>
       <section className="panel">
-        <h3>Privacy & maintenance</h3>
+        <h2>Privacy & maintenance</h2>
         <p className="muted">
-          Tracking is off unless configured and explicitly allowed by the
-          visitor. No raw IP addresses or precise locations are stored. Review
-          your deployment’s consent requirements and retention before enabling
-          it.
+          Review consent and retention settings before enabling analytics. Raw
+          IP addresses and precise locations aren’t stored.
         </p>
       </section>
     </>
   );
 }
+const sections = [
+  ["links", LinkIcon, "My links"],
+  ["appearance", Palette, "Appearance"],
+  ["animations", Sparkles, "Animations"],
+  ["live", Radio, "Live now"],
+  ["store", Store, "Store"],
+  ["analytics", BarChart3, "Analytics"],
+  ["share", Share2, "Share & tools"],
+];
+
 function Admin() {
   const [authenticated, setAuthenticated] = useState(!configured),
     [checking, setChecking] = useState(configured),
@@ -1518,7 +1480,7 @@ function Admin() {
   if (!site)
     return (
       <div className="loading">
-        {fatal || "Loading your space…"}
+        {fatal || "Loading admin…"}
         {fatal && (
           <button className="button" onClick={() => location.reload()}>
             Retry
@@ -1529,26 +1491,18 @@ function Admin() {
   return (
     <div className="admin-shell">
       <aside className="sidebar">
-        <a className="admin-brand" href="/">
+        <a className="admin-brand" href="/" aria-label="Public page">
           c<span>.</span>
-          <small>YOUR LITTLE SPACE</small>
         </a>
         <nav aria-label="Admin sections">
-          {[
-            ["links", LinkIcon, "My links"],
-            ["appearance", Palette, "Appearance"],
-            ["animations", Sparkles, "Animations"],
-            ["live", Radio, "Live now"],
-            ["store", Store, "Store"],
-            ["analytics", BarChart3, "Analytics"],
-            ["share", Share2, "Share & tools"],
-          ].map(([key, I, label]) => (
+          {sections.map(([key, I, label]) => (
             <button
               key={key}
+              aria-current={tab === key ? "page" : undefined}
               className={tab === key ? "active" : ""}
               onClick={() => setTab(key)}
             >
-              <I size={18} />
+              <I size={20} aria-hidden="true" />
               {label}
               {key === "links" && <small>{site.links.length}</small>}
             </button>
@@ -1564,17 +1518,14 @@ function Admin() {
               src={safeUrl(site.profile.avatar_url, true) || "/avatar.svg"}
               alt=""
             />
-            <span>
-              <strong>{site.profile.display_name}</strong>
-              <small>{configured ? "Owner account" : "Local demo"}</small>
-            </span>
+            <strong>{site.profile.display_name}</strong>
             {configured && (
               <button
                 className="icon-button"
                 aria-label="Sign out"
                 onClick={() => db.auth.signOut()}
               >
-                <LogOut size={16} />
+                <LogOut size={19} />
               </button>
             )}
           </div>
@@ -1583,46 +1534,37 @@ function Admin() {
       <div className="admin-main">
         <header className="admin-header">
           <div>
-            <span className="breadcrumb">
-              Your space <span>/</span>{" "}
-              {tab === "links"
-                ? "My links"
-                : tab === "live"
-                  ? "Live now"
-                  : tab === "share"
-                    ? "Share & tools"
-                    : tab[0].toUpperCase() + tab.slice(1)}
+            <h1>{sections.find(([key]) => tab === key)[2]}</h1>
+            <span className="status" role="status">
+              <i className={dirty ? "unsaved" : ""} />
+              {dirty ? "Unsaved changes" : "Page draft saved"}
             </span>
-            <h1>
-              Good things start here<span>.</span>
-            </h1>
           </div>
           <div className="header-actions">
-            <span className="status">
-              <i className={dirty ? "unsaved" : ""} />
-              {tab === "store"
-                ? dirty
-                  ? "Unsaved page changes"
-                  : "Page draft saved"
-                : dirty
-                  ? "Unsaved changes"
-                  : "All changes saved"}
-            </span>
             <button
               className="button"
               disabled={busy}
+              aria-label="Save draft"
+              title="Save draft"
               onClick={() => commit(false)}
             >
-              <Save size={15} />
-              Save draft
+              <Save size={18} />
+              <span>Save draft</span>
             </button>
             <button
               className="primary"
               disabled={busy}
+              aria-label={busy ? "Saving…" : "Publish changes"}
               onClick={() => commit(true)}
             >
-              {busy ? "Saving…" : "Publish changes"}
-              <ArrowUpRight size={16} />
+              {busy ? (
+                "Saving…"
+              ) : (
+                <span>
+                  Publish<span> changes</span>
+                </span>
+              )}
+              <ArrowUpRight size={18} />
             </button>
             {configured && (
               <button
@@ -1631,7 +1573,7 @@ function Admin() {
                 onClick={forceUpdate}
                 title="Publish and deploy the live site now instead of waiting for the hourly update"
               >
-                <RefreshCw size={15} />
+                <Rocket size={18} />
                 Force update
               </button>
             )}
@@ -1640,9 +1582,7 @@ function Admin() {
         {!configured && (
           <div className="demo-banner">
             <span>
-              <strong>You’re in a local demo.</strong> Changes are saved in this
-              browser. Connect Supabase for private owner access and live
-              publishing.
+              <strong>Local demo.</strong> Changes stay in this browser.
             </span>
             <a href="/">
               Public page
@@ -1679,23 +1619,25 @@ function Admin() {
             <aside className="preview-panel">
               <div className="preview-heading">
                 <span>
-                  <Eye size={15} />
-                  Live preview
+                  <Eye size={19} />
+                  Draft preview
                 </span>
                 <div>
                   <button
                     className={mobile ? "selected" : ""}
                     aria-label="Mobile preview"
+                    aria-pressed={mobile}
                     onClick={() => setMobile(true)}
                   >
-                    <Smartphone size={15} />
+                    <Smartphone size={19} />
                   </button>
                   <button
                     className={!mobile ? "selected" : ""}
                     aria-label="Desktop preview"
+                    aria-pressed={!mobile}
                     onClick={() => setMobile(false)}
                   >
-                    <Monitor size={15} />
+                    <Monitor size={19} />
                   </button>
                 </div>
               </div>
@@ -1705,12 +1647,6 @@ function Admin() {
                   <PublicPage site={site} preview />
                 </div>
               </div>
-              <p className="preview-caption">
-                {mobile ? "MOBILE" : "DESKTOP"} PREVIEW · DRAFT
-              </p>
-              <p className="preview-help">
-                Looking good? Publish to share it with the world.
-              </p>
             </aside>
           )}
         </div>

@@ -45,7 +45,7 @@ function StripeCheck({ catalog, setCatalog }) {
 
   return (
     <section className="panel">
-      <h3>Stripe sandbox</h3>
+      <h2>Stripe sandbox</h2>
       <p role="status">{status()}</p>
       {configured && (
         <button className="button" disabled={checking} onClick={check}>
@@ -103,13 +103,11 @@ function Products({ prices, notify }) {
 
   return (
     <section className="panel">
-      <h3>Product drafts</h3>
+      <h2>Product drafts</h2>
       <p className="muted">
         {configured
-          ? "Only you can see these drafts."
-          : "Demo products stay in this browser."}{" "}
-        Save them separately here. Publishing your page never lists them for
-        sale.
+          ? "Save products separately. They stay private when you publish."
+          : "Demo products stay in this browser."}
       </p>
       {error ? (
         <p role="alert">{error}</p>
@@ -233,13 +231,11 @@ export default function StoreControls({ site, setSite, Toggle, notify }) {
   const [catalog, setCatalog] = useState(null);
   return (
     <>
-      <div className="section-heading">
-        <h2>Store</h2>
-      </div>
       <section className="panel">
         <div className="panel-heading">
-          <h3>Coming Soon</h3>
+          <h2>Coming Soon teaser</h2>
           <Toggle
+            compact
             label="Show store teaser"
             value={site.profile.storeTeaser === true}
             onChange={(storeTeaser) =>
@@ -251,8 +247,7 @@ export default function StoreControls({ site, setSite, Toggle, notify }) {
           />
         </div>
         <p className="muted">
-          Show a mystery print below your links, even before you set up Stripe.
-          Publish changes to update the page
+          No Stripe setup required. Publish to update the teaser
           {configured ? " on the next site build" : ""}.
         </p>
       </section>

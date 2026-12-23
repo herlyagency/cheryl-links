@@ -2,7 +2,7 @@
 
 ## What the owner can do
 
-- Open **/admin → Store** and switch on **Show store teaser**. The public page stays unchanged until **Publish changes**. The existing GitHub Pages export normally runs hourly and can reuse an older snapshot during an outage. See [static publishing](static-publishing.md). Switch off and publish again to hide it.
+- Open **/admin → Store** and switch on **Coming Soon teaser**. The public page stays unchanged until **Publish changes**. The existing GitHub Pages export normally runs hourly and can reuse an older snapshot during an outage. See [static publishing](static-publishing.md). Switch off and publish again to hide it.
 - **Save draft** saves the page switch for later. The public page and prerender require `profile.storeTeaser === true`. Missing settings keep the original layout. The print stack is CSS artwork. The teaser loads no product data, Stripe script or payment link.
 - Use **Add product** to prepare a signed photo or poster. **Save product draft** writes its name, type and optional test price reference independently of the page. Edit or remove it here. Publishing never lists products. Changes do not write to Stripe.
 - With no Supabase configuration, `pnpm dev` runs a local demo. The switch and demo products persist in that browser. Use sample data only. There is no login or provider access in this mode.
