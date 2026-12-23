@@ -268,3 +268,7 @@ supabase functions deploy adult-links --project-ref xsvtainakcubyoqlrmcy --no-ve
 ```
 
 The site also needs `VITE_TURNSTILE_SITE_KEY`, which it already uses for analytics. The function runs only when someone confirms at the gate, with a daily cap of 20,000 unlocks. Admin → Analytics shows an **Age gate** card once the gate has been used: how many people saw the question, confirmed, tapped "Go back" or left, the drop-off rate, and how many opened 18+ links. Counts are per visitor ID, like Visitors.
+
+## Optional print shop
+
+In **Admin → Store**, prepare private drafts for signed photos and posters and publish a **Coming Soon** teaser below the links. The teaser defaults to off and works without Stripe. Apply migration 019 and follow the [store setup and verification guide](docs/store.md) for the optional owner-only Stripe sandbox check. No checkout is enabled.

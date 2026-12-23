@@ -1,4 +1,5 @@
 import DiscountBadge, { discountFonts, discountColors } from "./DiscountBadge";
+import StoreControls from "./StoreControls";
 import LiveControls from "./LiveControls";
 import Analytics from "./AnalyticsDashboard";
 import { highlightOptions } from "./highlights";
@@ -18,6 +19,7 @@ import {
   Palette,
   Sparkles,
   Radio,
+  Store,
   BarChart3,
   LogOut,
   Eye,
@@ -1474,7 +1476,9 @@ function Admin() {
       setDirty(false);
       notify(
         goLive
-          ? "Published. Your public page is up to date."
+          ? configured && tab === "store"
+            ? "Published. The next site build will update your public page."
+            : "Published. Your public page is up to date."
           : "Draft saved. Publish when you’re ready.",
       );
     } catch (e) {
@@ -1535,6 +1539,7 @@ function Admin() {
             ["appearance", Palette, "Appearance"],
             ["animations", Sparkles, "Animations"],
             ["live", Radio, "Live now"],
+            ["store", Store, "Store"],
             ["analytics", BarChart3, "Analytics"],
             ["share", Share2, "Share & tools"],
           ].map(([key, I, label]) => (
@@ -1595,7 +1600,13 @@ function Admin() {
           <div className="header-actions">
             <span className="status">
               <i className={dirty ? "unsaved" : ""} />
-              {dirty ? "Unsaved changes" : "All changes saved"}
+              {tab === "store"
+                ? dirty
+                  ? "Unsaved page changes"
+                  : "Page draft saved"
+                : dirty
+                  ? "Unsaved changes"
+                  : "All changes saved"}
             </span>
             <button
               className="button"
@@ -1652,6 +1663,14 @@ function Admin() {
             )}
             {tab === "live" && (
               <LiveControls site={site} setSite={setSite} notify={notify} />
+            )}
+            {tab === "store" && (
+              <StoreControls
+                site={site}
+                setSite={setSite}
+                notify={notify}
+                Toggle={Toggle}
+              />
             )}
             {tab === "analytics" && <Analytics site={site} notify={notify} />}{" "}
             {tab === "share" && <Tools site={site} notify={notify} />}

@@ -4154,3 +4154,114 @@ summary {
   color: inherit;
   text-decoration: none;
 }
+
+/* Store. Only decorative CSS prints appear in the public snapshot. */
+.store-teaser {
+  container-type: inline-size;
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px clamp(20px, 7%, 42px);
+  padding: 30px 14px;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, currentColor 8%, transparent);
+  background: radial-gradient(ellipse at 20% 90%, #ecab942b, transparent 66%),
+    linear-gradient(120deg, #a3a7d21c, transparent 80%), var(--card);
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: left;
+}
+.store-teaser .store-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  opacity: 0.74;
+}
+.store-teaser h2 {
+  margin: 3px 0;
+  font-size: clamp(23px, 8cqi, 30px);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+.store-teaser h2 + p {
+  opacity: 0.8;
+}
+.mystery-print {
+  position: relative;
+  width: 70px;
+  height: 90px;
+  margin-inline: 7px;
+}
+.mystery-print::before,
+.mystery-print span {
+  position: absolute;
+  inset: 0;
+  border: 4px solid white;
+  border-bottom-width: 11px;
+  border-radius: 4px;
+  box-shadow: 0 6px 16px #37193624, 0 1px 2px #37193618;
+}
+.mystery-print::before {
+  content: "";
+  background: linear-gradient(150deg, #dac2b8, #936e69);
+  transform: translate(-6px, -2px) rotate(-12deg);
+}
+.mystery-print span {
+  display: grid;
+  place-items: center;
+  transform: translateX(5px) rotate(8deg);
+  overflow: hidden;
+  color: white;
+  font-size: 36px;
+  font-weight: 600;
+  text-shadow: 0 2px 9px #38203b50;
+}
+.mystery-print span::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -10px;
+  background: radial-gradient(ellipse at 53% 40%, #f4bcb2 12%, transparent 26%),
+    radial-gradient(ellipse at 50% 84%, #332640 30%, transparent 48%),
+    radial-gradient(ellipse at 50% 40%, #3d2d48 27%, transparent 45%),
+    linear-gradient(130deg, #ead6dc, #bd9394 45%, #7c6c94);
+  filter: blur(6px);
+}
+@container (max-width: 275px) {
+  .store-teaser > div:last-child {
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mystery-print {
+    animation: print-drift 6s ease-in-out infinite;
+  }
+}
+@keyframes print-drift {
+  50% {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+}
+.store-setup,
+.store-row {
+  margin: 14px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.store-setup summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.store-setup p {
+  margin-top: 10px;
+}
+.store-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eeeae1;
+}

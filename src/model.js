@@ -381,6 +381,11 @@ export function validateSite(site) {
     typeof (site.theme.primaryCta ?? true) !== "boolean"
   )
     throw Error("Choose a supported follower count and main button style.");
+  if (
+    "storeTeaser" in site.profile &&
+    typeof site.profile.storeTeaser !== "boolean"
+  )
+    throw Error("Choose on or off for the store teaser.");
   if (!["auto", "manual", "off"].includes(site.profile.liveMode ?? "auto"))
     throw Error("Choose a supported Live now mode.");
   if (

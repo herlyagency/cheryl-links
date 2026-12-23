@@ -813,6 +813,18 @@ function PublicPage({ site, preview = false }) {
             </section>
           </>
         )}
+        {p.storeTeaser === true && (
+          <section className="store-teaser" aria-label="Print shop">
+            <div className="mystery-print" aria-hidden="true">
+              <span>?</span>
+            </div>
+            <div>
+              <p className="store-label">Print shop</p>
+              <h2>Coming Soon</h2>
+              <p>Signed photos and posters</p>
+            </div>
+          </section>
+        )}
         <footer className="public-footer">
           <Heart size={12} />
           <span>{p.footer}</span>
