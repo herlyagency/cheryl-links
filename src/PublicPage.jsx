@@ -1,5 +1,7 @@
 import DiscountBadge from "./DiscountBadge";
-import { youtubeLiveStatus, unlockGatedLinks } from "./public-api";
+import Shop, { OrderStatus, StoreTeaser } from "./Shop";
+import { loadTurnstile } from "./turnstile";
+import { publicStore, youtubeLiveStatus, unlockGatedLinks } from "./public-api";
 import {
   LIVE_LINK_ID,
   visibleLive,
@@ -343,26 +345,6 @@ function LinkCard({
     </Card>
   );
 }
-// One copy of Cloudflare's script serves both the analytics check and the age gate.
-function loadTurnstile() {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  return new Promise((resolve, reject) => {
-    let s = document.getElementById("turnstile-script");
-    if (!s) {
-      s = document.createElement("script");
-      s.id = "turnstile-script";
-      s.src =
-        "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      s.async = true;
-      document.head.appendChild(s);
-    }
-    s.addEventListener("load", () => resolve(window.turnstile), {
-      once: true,
-    });
-    s.addEventListener("error", reject, { once: true });
-  });
-}
-
 /** Leaves for the destination; with "external", tries the phone's own browser first. */
 function openLink(url, external) {
   const target = external ? externalUrl(url, navigator.userAgent) : url;
@@ -692,6 +674,7 @@ function PublicPage({ site, preview = false }) {
         )}
       </div>
       <main className="public-content" style={{ maxWidth: t.width }}>
+        {mounted && !preview && <OrderStatus />}
         <header className={"profile " + (left ? "left" : "")}>
           <div
             className={`avatar-ring ${live ? "avatar-live" : ""}`}
@@ -813,17 +796,18 @@ function PublicPage({ site, preview = false }) {
             </section>
           </>
         )}
-        {p.storeTeaser === true && (
-          <section className="store-teaser" aria-label="Print shop">
-            <div className="mystery-print" aria-hidden="true">
-              <span>?</span>
-            </div>
-            <div>
-              <p className="store-label">Print shop</p>
-              <h2>Coming Soon</h2>
-              <p>Signed photos and posters</p>
-            </div>
-          </section>
+        {p.storeOpen === true && !preview ? (
+          <Shop
+            source={publicStore}
+            fallback={p.storeTeaser === true ? <StoreTeaser /> : null}
+          />
+        ) : p.storeOpen === true ? (
+          <StoreTeaser
+            title="Your prints"
+            note="Listed prints appear here once the shop is live."
+          />
+        ) : (
+          p.storeTeaser === true && <StoreTeaser />
         )}
         <footer className="public-footer">
           <Heart size={12} />

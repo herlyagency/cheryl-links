@@ -30,3 +30,15 @@ verify_jwt = false
 [functions.store-catalog]
 verify_jwt = false
 # The handler verifies the owner JWT before reading the Stripe sandbox secret.
+
+[functions.store-checkout]
+verify_jwt = false
+# Public. Live checkouts pass Turnstile and rate limits; sandbox checkouts require the owner's JWT.
+
+[functions.stripe-webhook]
+verify_jwt = false
+# Stripe sends no JWT. Every request must carry a valid Stripe signature over its raw body.
+
+[functions.store-readiness]
+verify_jwt = false
+# The handler verifies the owner JWT before looking at any store secret.

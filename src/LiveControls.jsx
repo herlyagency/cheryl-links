@@ -166,9 +166,15 @@ export default function LiveControls({ site, setSite, notify }) {
                 authorization may expire after seven days.
               </li>
               <li>
-                Create an OAuth client of type Web application. Add this exact
-                authorized redirect URI:{" "}
-                <code className="live-callback">{connection.callback}</code>
+                Create an OAuth client of type Web application.{" "}
+                {connection.callback ? (
+                  <>
+                    Add this exact authorized redirect URI:{" "}
+                    <code className="live-callback">{connection.callback}</code>
+                  </>
+                ) : (
+                  "Its authorized redirect URI appears here once this page is connected to Supabase."
+                )}
               </li>
               <li>
                 In Supabase → Edge Functions → Secrets, add{" "}

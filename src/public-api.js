@@ -61,3 +61,43 @@ export async function youtubeLiveStatus() {
   if (!response.ok) throw Error("Live status unavailable");
   return response.json();
 }
+
+async function storeRpc(name, body = {}) {
+  if (!configured) return null;
+  const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers: { apikey: key, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw Error("Shop unavailable");
+  return response.json();
+}
+/** Asks the server to open a checkout. Resolves with { url } or { error }. */
+export async function startCheckout(body, accessToken) {
+  const response = await fetch(`${url}/functions/v1/store-checkout`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken && {
+        apikey: key,
+        Authorization: `Bearer ${accessToken}`,
+      }),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(25000),
+  });
+  return response.json();
+}
+/** The live shop as visitors see it. Null while it is closed. */
+export const publicStore = {
+  browserCheck: true,
+  load: () => storeRpc("get_store"),
+  buy: (body) => startCheckout(body),
+};
+/** One order's state for the buyer's return page. Null if there is no such order. */
+export async function storeOrder(token) {
+  return /^[0-9a-f-]{36}$/i.test(token)
+    ? storeRpc("get_store_order", { p_token: token })
+    : null;
+}

@@ -164,8 +164,8 @@ export async function youtubeConnection(action = "status") {
     return {
       configured: false,
       connected: false,
-      callback:
-        "https://xsvtainakcubyoqlrmcy.supabase.co/functions/v1/youtube-connect",
+      // Only a connected project knows its own address. Never guess one here.
+      callback: null,
     };
   const { data, error } = await db.functions.invoke("youtube-connect", {
     body: { action },

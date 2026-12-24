@@ -1,32 +1,69 @@
-# Print shop preview
+# Print shop
 
-## What the owner can do
+Signed posters and photos, sold through [Stripe Checkout](https://docs.stripe.com/payments/checkout) with Stripe Tax. The shop is **closed by default**. To try it without real money, use the [sandbox runbook](store-sandbox.md).
 
-- Open **/admin → Store** and switch on **Coming Soon teaser**. The public page stays unchanged until **Publish changes**. The existing GitHub Pages export normally runs hourly and can reuse an older snapshot during an outage. See [static publishing](static-publishing.md). Switch off and publish again to hide it.
-- **Save draft** saves the page switch for later. The public page and prerender require `profile.storeTeaser === true`. Missing settings keep the original layout. The print stack is CSS artwork. The teaser loads no product data, Stripe script or payment link.
-- Use **Add product** to prepare a signed photo or poster. **Save product draft** writes its name, type and optional test price reference independently of the page. Edit or remove it here. Publishing never lists products. Changes do not write to Stripe.
-- With no Supabase configuration, `pnpm dev` runs a local demo. The switch and demo products persist in that browser. Use sample data only. There is no login or provider access in this mode.
+## Using it
 
-## Set up a test project
+Everything is in **/admin → Store**.
 
-1. Follow the [Supabase setup](../README.md#1-configure-supabase), including the owner UUID. Apply [019_store.sql](../supabase/migrations/019_store.sql) once after 018. It adds boolean constraints to both site documents and an empty `store_products` table with owner-only row policies. No seed, public RPC change or backfill is required. The teaser and product editor work without a payment account.
-2. For the optional provider check, create a **restricted test key** in a [Stripe sandbox](https://docs.stripe.com/keys) with **Read** access to **Products** and **Prices** only. Create any test products and fixed one-time prices in that sandbox. No card or payment details are needed.
-3. Save the value as `STRIPE_TEST_RESTRICTED_KEY` in [Supabase Edge Function Secrets](https://supabase.com/docs/guides/functions/secrets). Keep it out of chat, Git, client settings, browser storage, and all `VITE_` variables. To disconnect, remove the secret and revoke the key in Stripe. Existing private draft references remain until edited.
-4. Review the shared `ALLOWED_ORIGINS` setting in the test project. Include the exact admin origin, such as `http://127.0.0.1:5173` for local Vite, preserving existing allowed origins. Deploy only to the intended test project with `supabase functions deploy store-catalog --project-ref <test-project-ref>`. Like the existing owner endpoints, this uses `verify_jwt = false` in `supabase/config.toml` and checks the supplied bearer token via Auth and `is_owner()` inside the handler before looking up the secret.
-5. Sign in as owner. Select **Check test connection**. Only a successful [Stripe Prices list](https://docs.stripe.com/api/prices/list) response with the expected sandbox shape verifies read access. The function accepts only `rk_test_` keys and requests the first 100 active one-time prices with [expanded products](https://docs.stripe.com/expand). It returns eligible product names and price IDs only. An empty list can still verify access. Pick a test price in a product draft after checking. No connection flag is saved. Check again after changing keys or catalog entries.
+- **Coming Soon teaser** and **Shop on the public page** are part of the page, so they apply after **Publish changes**. Prices, stock and shop settings apply as soon as they are saved.
+- **Products** start at $200 for a poster. A product is for sale when it is shown in the shop, has copies left and has a photo. Without a photo, visitors see moving glass and "Photo coming soon", and can't buy it.
+- **Orders** show the buyer, address, tax and charity share. An order marked for review can't be shipped until you clear it. The reasons are an unexpected amount, tax that Stripe didn't finish, a country you don't ship to, or a copy that was already sold.
+- **Refund** in Stripe. The order and its charity share update by themselves. Copies don't, so restock by hand if the poster comes back.
+- **Charity** adds up 10% of each poster's price, before tax and shipping, less refunds. It moves no money: record each donation after you make it. No charity is named until you enter one and switch it on.
 
-The database checks the reference format and uniqueness. A saved ID alone proves neither sandbox membership nor current availability. A future checkout must resolve approved items and validate the actual price, currency, stock and account on the server. Never accept a browser-supplied total or reuse test IDs for live orders.
+With no Supabase configuration, `pnpm dev` runs a local demo in the browser. It can't take payments.
 
-## Why Stripe and what remains
+## What keeps it closed
 
-This site already has owner authentication, Postgres and Edge Functions. For a few physical prints, Stripe adds a single read-only API call today and a path to an on-page wallet later. A [Shopify Storefront integration](https://shopify.dev/docs/storefronts/headless/building-with-the-storefront-api/cart/manage) would introduce a separate store, variants and cart workflow. Revisit that tradeoff if inventory and fulfillment operations grow.
+`store_blockers()` in the database decides, and the admin shows the same list. Until it is empty, visitors see no shop and checkout refuses.
 
-There is **no** checkout, charge, order, inventory management, shipping, tax calculation or fulfillment in this phase. The read-only check cannot establish merchant eligibility. Before enabling sales:
+| Detail                                        | Test | Live |
+| --------------------------------------------- | ---- | ---- |
+| Mode chosen                                   | ✓    | ✓    |
+| Countries, shipping price                     | ✓    | ✓    |
+| Tax added or included, Stripe tax code        | ✓    | ✓    |
+| Tax registrations confirmed **for that mode** | ✓    | ✓    |
+| Support email, returns policy                 |      | ✓    |
 
-- Confirm the business, products and site comply with [Stripe’s business restrictions](https://stripe.com/legal/restricted-businesses), including its rules on adult content. Complete merchant onboarding and verify payment method availability for the country and currency.
-- For the shortest eligible flow, consider [Express Checkout Element](https://docs.stripe.com/elements/express-checkout-element) with server-created Checkout Sessions. Serve over HTTPS and register each domain and subdomain that displays the wallet in test and live environments. [Stripe-hosted Checkout](https://docs.stripe.com/apple-pay?platform=web) is a simpler alternative with automatic Apple Pay setup. Wallet availability depends on the device, browser or in-app context, region and eligible Wallet card. Provide a fallback and test on real devices.
-- Collect contact and [shipping details](https://docs.stripe.com/api/checkout/sessions/create), limit destinations, quote rates and taxes, and show the final total. Buyers may have to choose or correct an address and must authorize payment. A single tap cannot be guaranteed. Verify signed payment events and implement [idempotent fulfillment](https://docs.stripe.com/checkout/fulfillment) before shipping.
+Checkout also refuses without that mode's Stripe key **and** webhook secret, because a payment without a working webhook would never be recorded. The test shop is visible to the signed-in owner only.
 
-## Local verification
+## How a purchase works
 
-Run `pnpm test` and `pnpm build`. The store tests use PGlite roles, the actual prerender component and stubbed Stripe responses. No credentials are required. In `pnpm dev`, compare `/` with the preview in `/admin`, save a draft, reload, publish on and off, and confirm private product names stay out of the public page. Check reduced motion and narrow screens.
+1. The browser sends a product ID. The database takes one copy, fixes the price, shipping and charity share, and `store-checkout` opens Stripe's page. Repeating a request returns the same checkout.
+2. The copy is held for 35 minutes. If the buyer leaves, it goes back on sale.
+3. Stripe calls `stripe-webhook`. The function checks the signature, asks Stripe for the current state and records it once, however often the event arrives.
+4. The return page reads the order from the database. It never treats the address in the browser as proof of payment.
+
+Orders can't be written from a browser. Buyer details are readable by the owner only, and not even the Edge Functions' own role can read them directly.
+
+## Setup
+
+1. Apply migrations 019–021 in order.
+2. Deploy `store-checkout`, `stripe-webhook` and `store-readiness` with `--no-verify-jwt`. Each checks its own callers.
+3. Add these Edge Function secrets. Test and live never share a name, so they can't be mixed up.
+
+   | Secret                                    | Value                                                                                                                                |
+   | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+   | `STRIPE_STORE_LIVE_KEY`                   | Restricted key, `rk_live_`: Checkout Sessions write, Charges read, Tax settings and registrations read. Full-access keys are refused |
+   | `STRIPE_STORE_LIVE_WEBHOOK_SECRET`        | The live endpoint's `whsec_` secret                                                                                                  |
+   | `STRIPE_STORE_TEST_KEY`                   | The same, `rk_test_`, for a sandbox                                                                                                  |
+   | `STRIPE_STORE_TEST_WEBHOOK_SECRET`        | The sandbox endpoint's `whsec_` secret                                                                                               |
+   | `TURNSTILE_SECRET_KEY`, `ALLOWED_ORIGINS` | Already used by analytics. Live checkout needs both                                                                                  |
+
+4. Create the webhook endpoint as in the [runbook](store-sandbox.md#4-connect-the-stripe-sandbox), with the same eight events and API version.
+
+The older `store-catalog` function and `STRIPE_TEST_RESTRICTED_KEY` only list sandbox prices for reference. The shop doesn't use them.
+
+## Before going live
+
+- [ ] The whole sandbox runbook passes.
+- [ ] Stripe has activated the account and approved this business. Ask Stripe whether the site's 18+ links matter: its [rules](https://stripe.com/legal/restricted-businesses) prohibit selling adult content but don't cover linking to it.
+- [ ] A tax advisor has confirmed the tax code, and every place you must collect tax is registered in Stripe's **live** mode. Stripe collects **$0** anywhere else, without a warning.
+- [ ] Countries, shipping price, support email, returns policy, number of copies and photos are real.
+- [ ] If the charity is mentioned: it has agreed, and the rules on advertising donations from sales have been checked. Some US states regulate them.
+- [ ] One real order has been placed, received by the webhook and refunded.
+
+## Tests
+
+`pnpm test` runs the real migrations and functions with a stand-in for Stripe. No credentials or network are needed. It uses the strict permissions of new Supabase projects. To repeat it with those of older projects, such as the live one, run `SUPABASE_GRANTS=legacy pnpm test`.
