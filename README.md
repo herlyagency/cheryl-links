@@ -62,7 +62,7 @@ values ('YOUR-OWNER-UUID'::uuid);
 
 There can be only one owner row. To deliberately change ownership later, use SQL Editor rather than exposing owner management to the browser.
 
-7. Copy `.env.example` to `.env`. Add the project URL and **publishable key** (the older anon key also works). These are designed to be public and rely on RLS. Never use a service-role or secret key in any `VITE_` variable.
+7. Create `.env` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`: the project URL and **publishable key** (the older anon key also works). These are designed to be public and rely on RLS. Never use a service-role or secret key in any `VITE_` variable.
 8. Restart the dev server. Visit `/admin`, sign in, replace the sample content, **Save draft**, review the preview, then **Publish changes**. The seeded draft starts unpublished. The public page displays an unavailable/setup message until the first publication.
 9. Confirm anonymous reads and writes with the verification checklist below. Keep RLS enabled.
 
@@ -107,11 +107,18 @@ Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to deployed fun
 ## 3. Deploy to GitHub Pages
 
 1. Create a GitHub repository and upload **the contents of this folder**, including `.github`, `pnpm-lock.yaml`, and `pnpm-workspace.yaml`. Do not upload `.env`, `node_modules`, or `dist`. For no-cost GitHub Pages with GitHub Free, use a public repository; all source in it is public.
-2. Under **Settings → Secrets and variables → Actions → Variables**, add:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_PUBLISHABLE_KEY`
-   - `VITE_TURNSTILE_SITE_KEY` if collecting analytics
-   - `VITE_ANALYTICS_ENABLED` = `true` or `false`
+2. Under **Settings → Secrets and variables → Actions → Variables**, add the variables below. All of them are public, and they must belong to the live project, never a sandbox.
+
+   | Variable                        | Required                                     | If it is missing                                                                 |
+   | ------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------- |
+   | `VITE_SUPABASE_URL`             | **Yes**                                      | The deployment stops and the current site stays up                               |
+   | `VITE_SUPABASE_PUBLISHABLE_KEY` | **Yes**                                      | The deployment stops and the current site stays up                               |
+   | `VITE_TURNSTILE_SITE_KEY`       | For analytics, the age gate and the shop     | Nothing is collected, 18+ links stay locked and the shop can't start a checkout  |
+   | `VITE_ANALYTICS_ENABLED`        | No. `true` or `false`                        | Analytics stay off                                                               |
+   | `VITE_ANALYTICS_ENDPOINT`       | No. Only for the [location proxy](docs/geo-proxy.md) | Events go straight to the project above                                   |
+
+   The site has no built-in project address to fall back on. A build without the two required variables contacts no backend and only says it is waiting for setup.
+
 3. Under **Settings → Pages → Build and deployment → Source**, choose **GitHub Actions**.
 4. Push to `main` or run **Actions → Deploy to GitHub Pages → Run workflow**. Tests must pass before the build/deployment proceeds.
 5. In Pages settings, enter **cherylxxw.com** as the custom domain. The workflow cannot set your account/domain configuration itself.
@@ -271,4 +278,6 @@ The site also needs `VITE_TURNSTILE_SITE_KEY`, which it already uses for analyti
 
 ## Optional print shop
 
-In **Admin → Store**, prepare private drafts for signed photos and posters and publish a **Coming Soon** teaser below the links. The teaser defaults to off and works without Stripe. Apply migration 019 and follow the [store setup and verification guide](docs/store.md) for the optional owner-only Stripe sandbox check. No checkout is enabled.
+**Admin → Store** sells signed posters and photos through Stripe Checkout: prices, stock, shipping, sales tax, orders, refunds and the 10% charity share. It is **closed by default** and stays closed until every shipping and tax detail is set. A **Coming Soon** teaser works without Stripe.
+
+Apply migrations 019–021, then follow the [store guide](docs/store.md). Try it on a separate project first with the [sandbox runbook](docs/store-sandbox.md).

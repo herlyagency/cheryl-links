@@ -4082,24 +4082,25 @@ summary {
   text-decoration: none;
 }
 
-/* Store. Only decorative CSS prints appear in the public snapshot. */
+/* Store. Only abstract glass appears in the public snapshot, never product photos or prices. */
 .store-teaser {
   container-type: inline-size;
   margin-top: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 20px clamp(20px, 7%, 42px);
-  padding: 30px 14px;
+  overflow: hidden;
+  padding: 10px 20px 28px;
   border-radius: 24px;
   border: 1px solid color-mix(in srgb, currentColor 8%, transparent);
-  background: radial-gradient(ellipse at 20% 90%, #ecab942b, transparent 66%),
+  background:
+    radial-gradient(ellipse at 20% 90%, #ecab942b, transparent 66%),
     linear-gradient(120deg, #a3a7d21c, transparent 80%), var(--card);
-  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  text-align: left;
+  font:
+    13px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  text-align: center;
 }
-.store-teaser .store-label {
+.store-label {
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
@@ -4115,61 +4116,467 @@ summary {
 .store-teaser h2 + p {
   opacity: 0.8;
 }
-.mystery-print {
+/* Glass stand-in for prints that have no photo yet: soft blobs of clear glass, never a frame or
+   a picture. One light passes behind them all. Each blob shows its own turned and magnified
+   copy, mirrored near the rim as in a real drop, so the light bends differently in every one. */
+.glass-blobs {
   position: relative;
-  width: 70px;
-  height: 90px;
-  margin-inline: 7px;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 3 / 2;
 }
-.mystery-print::before,
-.mystery-print span {
+.glass-tall {
+  aspect-ratio: 3 / 4;
+}
+.glass-scene,
+.glass-scene i {
   position: absolute;
+  display: block;
+}
+.glass-scene {
   inset: 0;
-  border: 4px solid white;
-  border-bottom-width: 11px;
-  border-radius: 4px;
-  box-shadow: 0 6px 16px #37193624, 0 1px 2px #37193618;
 }
-.mystery-print::before {
-  content: "";
-  background: linear-gradient(150deg, #dac2b8, #936e69);
-  transform: translate(-6px, -2px) rotate(-12deg);
+.glass-flip .glass-scene {
+  scale: -1 1;
 }
-.mystery-print span {
-  display: grid;
-  place-items: center;
-  transform: translateX(5px) rotate(8deg);
+.glass-scene .glass-glow {
+  inset: 10% 12%;
+  background:
+    radial-gradient(closest-side at 30% 58%, #ff9d8f8c, transparent),
+    radial-gradient(closest-side at 70% 40%, #8aa6ff94, transparent),
+    radial-gradient(closest-side at 52% 72%, #ffd38773, transparent);
+  animation: glass-glow 24s linear infinite;
+}
+.glass-blob {
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  aspect-ratio: var(--r, 1);
   overflow: hidden;
-  color: white;
-  font-size: 36px;
-  font-weight: 600;
-  text-shadow: 0 2px 9px #38203b50;
+  border-radius: 58% 42% 47% 53% / 46% 57% 43% 54%;
+  background: linear-gradient(150deg, #ffffff59, #ffffff1f);
+  -webkit-backdrop-filter: blur(7px) saturate(1.6);
+  backdrop-filter: blur(7px) saturate(1.6);
+  box-shadow:
+    0 5cqi 9cqi -4cqi #35265973,
+    0 1px 3px #35265926;
+  animation:
+    glass-morph var(--t) ease-in-out infinite,
+    glass-float var(--f) ease-in-out infinite;
+  animation-delay: var(--d);
 }
-.mystery-print span::before {
-  content: "";
+.glass-light {
+  inset: -80%;
+  background:
+    linear-gradient(
+      102deg,
+      transparent 41%,
+      #ff8fae94 45%,
+      #ffdf97cc 48%,
+      #ffffffeb 50%,
+      #9df0dccc 52%,
+      #7fa9ffa6 55%,
+      transparent 59%
+    ),
+    radial-gradient(circle at 34% 40%, #ff8a80d9, transparent 16%),
+    radial-gradient(circle at 65% 56%, #6f92ffd9, transparent 18%),
+    radial-gradient(circle at 44% 66%, #ffc766cc, transparent 14%),
+    radial-gradient(circle at 58% 34%, #b67cffcc, transparent 15%);
+  /* Fades out before its own edges, so no straight cut ever shows inside a blob. */
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  animation: glass-drift 17s linear infinite;
+  animation-delay: var(--d);
+}
+/* The rim mirrors and squeezes the light; the core magnifies it. */
+.glass-blob > .glass-light {
+  rotate: calc(var(--a) * -1);
+  scale: -0.62 0.62;
+}
+.glass-core {
+  inset: 0;
+  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 94%);
+  mask-image: radial-gradient(closest-side, #000 58%, transparent 94%);
+}
+.glass-core > .glass-light {
+  rotate: var(--a);
+  scale: var(--s);
+}
+.glass-shine {
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(38% 20% at 34% 15%, #ffffffe6, #ffffff00),
+    radial-gradient(22% 12% at 70% 87%, #ffffff94, #ffffff00);
+  box-shadow:
+    inset 0 0 0 1px #ffffff7a,
+    inset 1.4cqi 1.8cqi 3cqi -1cqi #ffffffd9,
+    inset -1.6cqi -2cqi 4cqi -1cqi #5a43941f,
+    inset 0 0 5cqi #ffffff40;
+}
+.glass-blob-1 {
+  --x: 5%;
+  --y: 14%;
+  --w: 40%;
+  --r: 0.94;
+  --a: 24deg;
+  --s: 1.45;
+  --t: 19s;
+  --f: 23s;
+  --d: 0s;
+}
+.glass-blob-2 {
+  --x: 55%;
+  --y: 20%;
+  --w: 38%;
+  --r: 1.12;
+  --a: -38deg;
+  --s: 0.85;
+  --t: 23s;
+  --f: 27s;
+  --d: -7s;
+}
+.glass-blob-3 {
+  --x: 34%;
+  --y: 32%;
+  --w: 31%;
+  --r: 0.88;
+  --a: 74deg;
+  --s: 1.9;
+  --t: 17s;
+  --f: 21s;
+  --d: -11s;
+}
+.glass-blob-4 {
+  --x: 47%;
+  --y: 5%;
+  --w: 13%;
+  --r: 1.06;
+  --a: 130deg;
+  --s: 1.2;
+  --t: 15s;
+  --f: 19s;
+  --d: -4s;
+}
+.glass-blob-5 {
+  --x: 81%;
+  --y: 71%;
+  --w: 9%;
+  --r: 0.95;
+  --a: -80deg;
+  --s: 1.6;
+  --t: 14s;
+  --f: 18s;
+  --d: -9s;
+}
+.glass-tall .glass-blob-1 {
+  --x: 7%;
+  --y: 11%;
+  --w: 62%;
+}
+.glass-tall .glass-blob-2 {
+  --x: 38%;
+  --y: 45%;
+  --w: 55%;
+}
+.glass-tall .glass-blob-3 {
+  --x: 6%;
+  --y: 55%;
+  --w: 41%;
+}
+.glass-tall .glass-blob-4 {
+  --x: 72%;
+  --y: 14%;
+  --w: 19%;
+}
+.glass-tall .glass-blob-5 {
+  --x: 74%;
+  --y: 34%;
+  --w: 11%;
+}
+.glass-label {
   position: absolute;
-  z-index: -1;
-  inset: -10px;
-  background: radial-gradient(ellipse at 53% 40%, #f4bcb2 12%, transparent 26%),
-    radial-gradient(ellipse at 50% 84%, #332640 30%, transparent 48%),
-    radial-gradient(ellipse at 50% 40%, #3d2d48 27%, transparent 45%),
-    linear-gradient(130deg, #ead6dc, #bd9394 45%, #7c6c94);
-  filter: blur(6px);
+  left: 50%;
+  bottom: 5%;
+  translate: -50% 0;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: #fffffff0;
+  box-shadow:
+    0 0 0 1px #35265917,
+    0 4px 14px -4px #35265940;
+  color: #2f2a3d;
+  font:
+    600 11.5px/1.2 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
-@container (max-width: 275px) {
-  .store-teaser > div:last-child {
-    text-align: center;
+@keyframes glass-morph {
+  0%,
+  100% {
+    border-radius: 58% 42% 47% 53% / 46% 57% 43% 54%;
   }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .mystery-print {
-    animation: print-drift 6s ease-in-out infinite;
+  25% {
+    border-radius: 43% 57% 62% 38% / 55% 40% 60% 45%;
   }
-}
-@keyframes print-drift {
   50% {
-    transform: translateY(-4px) rotate(-2deg);
+    border-radius: 52% 48% 36% 64% / 38% 60% 40% 62%;
   }
+  75% {
+    border-radius: 64% 36% 55% 45% / 58% 47% 53% 42%;
+  }
+}
+@keyframes glass-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  33% {
+    translate: 5% -6%;
+  }
+  66% {
+    translate: -5% 5%;
+  }
+}
+/* One way across, leaving and returning out of sight. */
+@keyframes glass-drift {
+  from {
+    translate: -30% -13%;
+  }
+  to {
+    translate: 30% 13%;
+  }
+}
+@keyframes glass-glow {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-scene i {
+    animation: none !important;
+  }
+  .glass-blob-1 .glass-light {
+    translate: -3% 0;
+  }
+  .glass-blob-2 .glass-light {
+    translate: 7% 3%;
+  }
+  .glass-blob-3 .glass-light {
+    translate: 1% -4%;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-blob {
+    background: #efeaf8;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .glass-shine {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+  .glass-label {
+    background: #fff;
+    color: #000;
+  }
+}
+
+.shop {
+  margin-top: 30px;
+  text-align: left;
+}
+.shop > header {
+  margin-bottom: 16px;
+}
+.shop h2 {
+  font-size: 1.6rem;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 22px 16px;
+}
+.shop-item {
+  overflow: hidden;
+  padding: 12px 12px 16px;
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  border: 1px solid color-mix(in srgb, currentColor 9%, transparent);
+}
+.shop-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.shop-item h3 {
+  margin-top: 14px;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.shop-description {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  opacity: 0.82;
+}
+.shop-price {
+  margin: 8px 0 12px;
+  font-size: 0.85rem;
+}
+.shop-price strong {
+  font-size: 1.15rem;
+}
+.shop-price span {
+  opacity: 0.8;
+}
+.shop-buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 100ms ease-out;
+}
+.shop-buy:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.shop-buy:disabled {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  color: inherit;
+  cursor: default;
+}
+.shop-buy:focus-visible {
+  outline: 3px solid color-mix(in srgb, currentColor 60%, transparent);
+  outline-offset: 2px;
+}
+.shop-check:not(:empty) {
+  margin-top: 10px;
+}
+.shop-error {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.shop-note {
+  margin-top: 14px;
+  font-size: 0.85rem;
+}
+.shop-note summary {
+  cursor: pointer;
+}
+.shop-note p {
+  margin-top: 8px;
+  white-space: pre-line;
+}
+.order-status {
+  margin: 14px 0 26px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  text-align: center;
+}
+.order-status strong {
+  font-size: 1.1rem;
+}
+.order-status p {
+  margin-top: 4px;
+  font-size: 0.92rem;
+}
+
+/* Store admin */
+.store-blockers {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.store-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #ede9de;
+  color: #514e46;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.store-tag-alert {
+  background: #f8dfd8;
+  color: #8d3220;
+}
+.store-order {
+  padding: 16px 0;
+  border-bottom: 1px solid #eeeae1;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.store-order address {
+  margin: 8px 0;
+  font-style: normal;
+  white-space: pre-line;
+}
+.store-check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 12px 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.store-check-row input {
+  width: auto;
+  margin-top: 4px;
+}
+.store-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+.store-totals strong {
+  display: block;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+.store-photo-field {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  margin-bottom: 15px;
+}
+.store-photo-field > :first-child {
+  width: 92px;
+  flex-shrink: 0;
+}
+.test-shop {
+  --card: #fff;
+  --accent: #be5038;
+  --accent-text: #fff;
+  --radius: 14px;
+  max-width: 460px;
 }
 .store-setup,
 .store-row {

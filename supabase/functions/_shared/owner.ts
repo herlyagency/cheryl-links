@@ -1,16 +1,17 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
+import { projectKey } from "./keys.js";
+
+const env = (name: string) => Deno.env.get(name);
 export const service = () =>
-  createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    { auth: { persistSession: false } },
-  );
+  createClient(Deno.env.get("SUPABASE_URL")!, projectKey(env, "secret"), {
+    auth: { persistSession: false },
+  });
 export async function isOwner(req: Request) {
   const authorization = req.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ")) return false;
   const client = createClient(
     Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_ANON_KEY")!,
+    projectKey(env, "publishable"),
     {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false },

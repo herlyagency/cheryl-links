@@ -386,6 +386,11 @@ export function validateSite(site) {
     typeof site.profile.storeTeaser !== "boolean"
   )
     throw Error("Choose on or off for the store teaser.");
+  if (
+    "storeOpen" in site.profile &&
+    typeof site.profile.storeOpen !== "boolean"
+  )
+    throw Error("Choose on or off for the shop.");
   if (!["auto", "manual", "off"].includes(site.profile.liveMode ?? "auto"))
     throw Error("Choose a supported Live now mode.");
   if (
