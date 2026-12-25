@@ -280,4 +280,4 @@ The site also needs `VITE_TURNSTILE_SITE_KEY`, which it already uses for analyti
 
 **Admin → Store** sells signed posters and photos through Stripe Checkout: prices, stock, shipping, sales tax, orders, refunds and the 10% charity share. It is **closed by default** and stays closed until every shipping and tax detail is set. A **Coming Soon** teaser works without Stripe.
 
-Apply migrations 019–021, then follow the [store guide](docs/store.md). Try it on a separate project first with the [sandbox runbook](docs/store-sandbox.md).
+Apply migrations 019–022, then follow the [store guide](docs/store.md). Try it on a separate project first with the [sandbox runbook](docs/store-sandbox.md).

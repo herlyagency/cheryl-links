@@ -6,8 +6,8 @@ Signed posters and photos, sold through [Stripe Checkout](https://docs.stripe.co
 
 Everything is in **/admin → Store**.
 
-- **Coming Soon teaser** and **Shop on the public page** are part of the page, so they apply after **Publish changes**. Prices, stock and shop settings apply as soon as they are saved.
-- **Products** start at $200 for a poster. A product is for sale when it is shown in the shop, has copies left and has a photo. Without a photo, visitors see moving glass and "Photo coming soon", and can't buy it.
+- **Coming Soon teaser** and **Shop on the public page** are part of the page, so they apply after **Publish changes**. Tap the glass to read the teaser. Prices, stock and shop settings apply as soon as they are saved.
+- **Products** start at $200 for a poster. A product is for sale when it is shown in the shop, has copies left and has a photo. The gallery shows **Copies left to sell** from Admin, with active checkout holds already deducted. Visitors can tap **Buy now** to start checkout directly, or tap a print to see the full image, price, shipping and returns first. Without a photo, visitors see moving glass and can tap for the coming-soon message.
 - **Orders** show the buyer, address, tax and charity share. An order marked for review can't be shipped until you clear it. The reasons are an unexpected amount, tax that Stripe didn't finish, a country you don't ship to, or a copy that was already sold.
 - **Refund** in Stripe. The order and its charity share update by themselves. Copies don't, so restock by hand if the poster comes back.
 - **Charity** adds up 10% of each poster's price, before tax and shipping, less refunds. It moves no money: record each donation after you make it. No charity is named until you enter one and switch it on.
@@ -39,7 +39,7 @@ Orders can't be written from a browser. Buyer details are readable by the owner 
 
 ## Setup
 
-1. Apply migrations 019–021 in order.
+1. Apply migrations 019–022 in order.
 2. Deploy `store-checkout`, `stripe-webhook` and `store-readiness` with `--no-verify-jwt`. Each checks its own callers.
 3. Add these Edge Function secrets. Test and live never share a name, so they can't be mixed up.
 

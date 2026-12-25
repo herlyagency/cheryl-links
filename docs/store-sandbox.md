@@ -12,7 +12,7 @@ Sets up the print shop on the separate Free Supabase project **cherylxxw-store-s
 
 ## What it depends on
 
-Run all 21 migrations, in order. The shop is 019–021, but it builds on the earlier ones:
+Run all 22 migrations, in order. The shop is 019–022, but it builds on the earlier ones:
 
 | Needs                                                | From                                                   |
 | ---------------------------------------------------- | ------------------------------------------------------ |
@@ -22,6 +22,7 @@ Run all 21 migrations, in order. The shop is 019–021, but it builds on the ear
 | The final page rules, which 004–017 replace in turn  | 004, 006–014, 016, 017                                 |
 | Products, then orders, stock, settings and donations | 019, 020                                               |
 | Permission for the owner to save on a new project    | 021. Without it, saving fails with `permission denied` |
+| Available copies for listed prints                   | 022                                                    |
 
 Supabase provides Auth, Storage and the project's own keys. Only three functions are needed: `store-checkout`, `stripe-webhook` and `store-readiness`. **Don't deploy the others**: `deploy-now` can publish the live site and `share-preview` can fetch from it. The admin's YouTube, follower and force-update tools therefore report errors here. Ignore them.
 
@@ -203,7 +204,7 @@ Use the first level that solves the problem. Each is safe to repeat.
    for f in store-checkout stripe-webhook store-readiness; do supabase functions delete "$f" --remote="$SANDBOX_REF"; done
    ```
 
-4. **Remove only the shop from the database.** This deletes test orders and settings. It stops, changing nothing, if there is a single live order. Products from 019 and the permissions from 021 stay, and 020 can be run again afterwards.
+4. **Remove only the shop from the database.** This deletes test orders and settings. It stops, changing nothing, if there is a single live order. Products from 019 and the permissions from 021 stay, and 020 then 022 can be run again afterwards.
 
    <!-- check:undo -->
 

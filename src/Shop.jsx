@@ -1,23 +1,25 @@
 import React, { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import GlassBlobs from "./GlassBlobs";
 import { countryNames, extraCosts, money, orderMessage } from "./store-model";
 import { storeOrder } from "./public-api";
 import { turnstileToken } from "./turnstile";
 import { safeUrl } from "./model";
 
-/** Announces the shop with no products, prices or actions. */
+/** The static teaser reveals only its announcement, even without JavaScript. */
 export function StoreTeaser({
   title = "Coming Soon",
   note = "Signed photos and posters",
 }) {
   return (
     <section className="store-teaser" aria-label="Print shop">
-      <GlassBlobs />
-      <div>
-        <p className="store-label">Print shop</p>
+      <details>
+        <summary aria-label="About the print shop">
+          <GlassBlobs />
+        </summary>
         <h2>{title}</h2>
         <p>{note}</p>
-      </div>
+      </details>
     </section>
   );
 }
@@ -50,27 +52,60 @@ function requestKey(product, fresh) {
 }
 
 function Product({ product: p, flip, source, store, onChange }) {
+  const [failed, setFailed] = useState(null);
+  const image = p.image_url !== failed && safeUrl(p.image_url, true);
   const [state, setState] = useState({});
   const box = useRef(null);
-  const image = p.image_url && safeUrl(p.image_url, true);
-  const [failed, setFailed] = useState(false);
+  const dialog = useRef(null);
+  const { charity } = store;
+  const count = Number.isInteger(p.remaining) ? `${p.remaining} left` : "";
+  const poster = useRef(null);
+  useEffect(() => {
+    if (
+      !window.IntersectionObserver ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const node = poster.current;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          node.classList.add("shop-arrived");
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px 12px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   async function buy() {
-    setState({ busy: true });
+    if (state.busy || p.status !== "available") return;
+    // Both entry points use one checkout. Keep any browser challenge or error visible.
+    const quick = !dialog.current.open;
+    if (quick) dialog.current.showModal();
+    setState({ busy: true, quick });
     try {
-      const attempt = async (fresh) =>
-        source.buy({
+      const attempt = async (fresh) => {
+        const token =
+          source.browserCheck && (await turnstileToken(box.current));
+        if (!dialog.current?.open) return {};
+        return source.buy({
           product: p.id,
           request_key: requestKey(p.id, fresh),
-          ...(source.browserCheck && {
-            token: await turnstileToken(box.current),
-          }),
+          ...(token && { token }),
         });
+      };
       let result = await attempt(false);
-      if (result.error === "restart") result = await attempt(true);
+      if (result.error === "restart" && dialog.current?.open)
+        result = await attempt(true);
+      if (!dialog.current?.open) return setState({});
       const url = safeUrl(result.url || "");
       if (url.startsWith("https://")) {
         if (source.openAsLink) return setState({ url });
         location.assign(url);
+        dialog.current.close();
+        setState({});
         return;
       }
       setState({
@@ -85,51 +120,152 @@ function Product({ product: p, flip, source, store, onChange }) {
     }
   }
   return (
-    <article className="shop-item">
-      {image && !failed ? (
-        <img
-          className="shop-photo"
-          src={image}
-          alt={p.title}
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <GlassBlobs tall flip={flip} label="Photo coming soon" />
-      )}
-      <h3>{p.title}</h3>
-      {p.description && <p className="shop-description">{p.description}</p>}
-      <p className="shop-price">
-        <strong>{money(p.price_cents)}</strong> <span>{extraCosts(store)}</span>
-      </p>
-      {state.url ? (
-        <a className="shop-buy" href={state.url} target="_blank" rel="noopener">
-          Open test checkout
-        </a>
-      ) : (
+    <div className="shop-print">
+      <button
+        type="button"
+        className="shop-poster"
+        ref={poster}
+        aria-label={`View ${p.title}`}
+        aria-haspopup="dialog"
+        onClick={() => dialog.current.showModal()}
+      >
+        {image ? (
+          <>
+            <img className="shop-glow" src={image} alt="" loading="lazy" />
+            <img
+              className="shop-art"
+              src={image}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={() => setFailed(p.image_url)}
+            />
+          </>
+        ) : (
+          <GlassBlobs tall flip={flip} />
+        )}
+      </button>
+      {p.status === "available" ? (
         <button
           type="button"
-          className="shop-buy"
-          disabled={state.busy || p.status !== "available"}
+          className="shop-quick"
           onClick={buy}
+          disabled={state.busy}
+          aria-label={`Buy now — ${p.title}, ${money(p.price_cents)} ${count}`}
         >
-          {p.status === "sold_out"
-            ? "Sold out"
-            : p.status === "coming_soon"
-              ? "Coming soon"
-              : state.busy
-                ? "Opening checkout…"
-                : "Buy"}
+          Buy now
+          {count && <span>{count}</span>}
         </button>
-      )}
-      <div ref={box} className="shop-check" />
-      {state.error && (
-        <p className="shop-error" role="alert">
-          {state.error}
-        </p>
-      )}
-    </article>
+      ) : p.status === "sold_out" ? (
+        <span className="shop-sold">Sold out</span>
+      ) : null}
+      <dialog
+        className="shop-dialog"
+        ref={dialog}
+        aria-label={p.title}
+        onClose={() => {
+          if (!state.busy) setState({});
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current.close();
+        }}
+      >
+        <button
+          type="button"
+          className="shop-close"
+          aria-label="Close print"
+          onClick={() => dialog.current.close()}
+        >
+          <X size={20} />
+        </button>
+        <article className="shop-detail">
+          {state.quick ? (
+            <div className="shop-opening" role="status">
+              <strong>
+                {p.title} · {money(p.price_cents)}
+              </strong>
+              <p>Opening checkout…</p>
+            </div>
+          ) : (
+            <>
+              {image ? (
+                <img
+                  className="shop-preview"
+                  loading="lazy"
+                  src={image}
+                  alt={p.title}
+                />
+              ) : (
+                <p>Photo coming soon</p>
+              )}
+              {store.mode === "test" && <p>Test mode</p>}
+              <div className="shop-heading">
+                <h3>{p.title}</h3>
+                <strong>{money(p.price_cents)}</strong>
+              </div>
+              {p.description && (
+                <p className="shop-description">{p.description}</p>
+              )}
+              <p className="shop-note">
+                {count && `${count} · `}
+                {extraCosts(store)}. Ships to{" "}
+                {countryNames(store.ship_countries)}.
+              </p>
+              {state.url ? (
+                <a
+                  className="shop-buy"
+                  href={state.url}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Open test checkout
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className="shop-buy"
+                  disabled={state.busy || p.status !== "available"}
+                  onClick={buy}
+                >
+                  {p.status === "sold_out"
+                    ? "Sold out"
+                    : p.status === "coming_soon"
+                      ? "Coming soon"
+                      : state.busy
+                        ? "Opening checkout…"
+                        : "Buy now"}
+                </button>
+              )}
+            </>
+          )}
+          <div ref={box} className="shop-check" />
+          {state.error && (
+            <p className="shop-error" role="alert">
+              {state.error}
+            </p>
+          )}
+          {charity && (
+            <p className="shop-note">
+              {charity.bps / 100}% of each print’s price is donated to{" "}
+              {charity.name}.
+            </p>
+          )}
+          {(store.returns_policy || store.support_email) && (
+            <details className="shop-note">
+              <summary>Returns and help</summary>
+              {store.returns_policy && <p>{store.returns_policy}</p>}
+              {store.support_email && (
+                <p>
+                  <a href={`mailto:${store.support_email}`}>
+                    {store.support_email}
+                  </a>
+                </p>
+              )}
+            </details>
+          )}
+        </article>
+      </dialog>
+    </div>
   );
 }
 
@@ -145,24 +281,19 @@ export default function Shop({ source, fallback = null }) {
   useEffect(() => {
     alive.current = true;
     load();
-    // Stock moves while the page sits in a background tab.
+    // Refresh visible galleries and recheck when returning from checkout.
     const refresh = () => !document.hidden && load();
     document.addEventListener("visibilitychange", refresh);
+    const timer = setInterval(refresh, 60000);
     return () => {
+      clearInterval(timer);
       alive.current = false;
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [source]);
   if (!store?.products?.length) return fallback;
-  const charity = store.charity;
   return (
     <section className="shop" id="shop" aria-label="Print shop">
-      <header>
-        <p className="store-label">
-          Print shop{store.mode === "test" && " · Test mode"}
-        </p>
-        <h2>Signed prints</h2>
-      </header>
       <div className="shop-grid">
         {store.products.map((p, i) => (
           <Product
@@ -175,28 +306,6 @@ export default function Shop({ source, fallback = null }) {
           />
         ))}
       </div>
-      {charity && (
-        <p className="shop-note">
-          {charity.bps / 100}% of each print’s price is donated to{" "}
-          {charity.name}.
-        </p>
-      )}
-      <p className="shop-note">
-        Ships to {countryNames(store.ship_countries)}.
-      </p>
-      {(store.returns_policy || store.support_email) && (
-        <details className="shop-note">
-          <summary>Returns and help</summary>
-          {store.returns_policy && <p>{store.returns_policy}</p>}
-          {store.support_email && (
-            <p>
-              <a href={`mailto:${store.support_email}`}>
-                {store.support_email}
-              </a>
-            </p>
-          )}
-        </details>
-      )}
     </section>
   );
 }
