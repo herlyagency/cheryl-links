@@ -248,7 +248,11 @@ export const testStore = {
         : null,
       products: (await loadProducts())
         .filter((p) => p.listed && p.price_cents)
-        .map((p) => ({ ...p, status: p.stock > 0 ? "available" : "sold_out" })),
+        .map((p) => ({
+          ...p,
+          remaining: p.stock,
+          status: p.stock > 0 ? "available" : "sold_out",
+        })),
     };
   },
   async buy(body) {

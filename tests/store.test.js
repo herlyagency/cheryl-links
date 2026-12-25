@@ -116,7 +116,10 @@ test("prerender keeps old snapshots unchanged and the opt-in preview has no acti
   const section = html.match(
     /<section class="store-teaser".*?<\/section>(?=<footer)/,
   )?.[0];
-  assert.match(section, /Coming Soon/);
+  assert.match(
+    section,
+    /<details><summary[^>]*>.*<\/summary>.*Coming Soon.*<\/details>/,
+  );
   assert.doesNotMatch(section, /<a |<button|<img|stripe|price_|\$/i);
   assert.equal(html.replace(section, ""), original);
 });

@@ -146,7 +146,11 @@ test("retries and double taps never create a second order or take a second copy"
 test("the last copy sells once, and a refused or expired checkout gives it back once", async (t) => {
   const s = await shop({ stock: 1 });
   t.after(() => s.pg.close());
+  const remaining = async () =>
+    (await s.call("anon", "get_store")).products[0].remaining;
+  assert.equal(await remaining(), 1);
   const both = await Promise.all([s.buy(), s.buy()]);
+  assert.equal(await remaining(), 0);
   assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
   assert.equal(both.find((r) => r.status === 409).body.error, "unavailable");
 
@@ -160,6 +164,8 @@ test("the last copy sells once, and a refused or expired checkout gives it back 
     "unchanged",
   );
   assert.equal(await s.stock(), 1);
+
+  assert.equal(await remaining(), 1);
 
   // Even called directly, an order has only one copy to give back.
   await s.pg.query("select return_store_stock(id) from store_orders");
@@ -293,5 +299,6 @@ test("the sandbox shop is only for the owner and never counts as real money", as
   s.stripe.live = true;
   const store = await s.call("anon", "get_store");
   assert.equal(store.products[0].status, "coming_soon");
+  assert.equal(store.products[0].remaining, null);
   assert.equal((await s.buy()).body.error, "unavailable");
 });

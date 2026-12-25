@@ -210,7 +210,7 @@ function Products({ prices, notify, onChange }) {
                 />
               </label>
               <label className="field">
-                <span>Copies left to sell</span>
+                <span>Copies left to sell · shown in shop</span>
                 <input
                   type="number"
                   min={0}
