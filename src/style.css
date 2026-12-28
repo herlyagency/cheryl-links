@@ -4826,3 +4826,34 @@ html:has(.shop-dialog[open]) {
   padding-bottom: 12px;
   border-bottom: 1px solid #eeeae1;
 }
+
+.shop-size {
+  display: block;
+  width: 100%;
+  margin: 12px auto 0;
+  border-radius: 18px;
+  border: 1px solid #fff9;
+  padding: 8px;
+  min-height: 44px;
+  background: #fff8f1e8;
+  color: #411629;
+  color-scheme: light;
+  text-align: center;
+  font: 550 14px system-ui, sans-serif;
+}
+.shop-print > .shop-size {
+  position: relative;
+  margin-top: 4cqi;
+  padding-inline: 2px;
+  font-size: clamp(11px, 3.55cqi, 14px);
+}
+.shop-size + .shop-quick,
+.shop-size + .shop-sold {
+  margin-top: 6px;
+}
+.store-product-row {
+  flex-wrap: wrap;
+}
+.store-product-row > :first-child {
+  flex: 1 1 220px;
+}

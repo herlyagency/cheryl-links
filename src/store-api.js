@@ -5,7 +5,7 @@ import { defaultSettings, storeBlockers } from "./store-model";
 // Deliberately separate from site drafts, the public preview and publish_site.
 const demoKey = "cheryl-demo-products";
 const fields =
-  "id,kind,title,test_price_id,price_cents,stock,listed,description,image_url";
+  "id,print_group,size_label,print_cost_cents,kind,title,test_price_id,price_cents,stock,listed,description,image_url";
 const demo = (key, fallback) =>
   JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback));
 const saveDemo = (key, value) =>
@@ -19,7 +19,7 @@ export async function loadProducts() {
     .order("title");
   if (error)
     throw Error(
-      "Couldn’t load products. Check owner access and migrations 019 and 020.",
+      "Couldn’t load products. Check owner access and migrations through 023.",
     );
   return data;
 }
@@ -27,6 +27,9 @@ export async function loadProducts() {
 /** `saved` is the product as it was loaded, so an edit never undoes a sale made meanwhile. */
 export async function saveProduct(draft, saved) {
   const changes = {
+    ...(!draft.id && draft.print_group && { print_group: draft.print_group }),
+    size_label: draft.size_label?.trim() || null,
+    print_cost_cents: draft.print_cost_cents ?? null,
     kind: draft.kind,
     title: draft.title.trim(),
     test_price_id: draft.test_price_id || null,
@@ -57,13 +60,24 @@ export async function saveProduct(draft, saved) {
     changes.stock > 10000
   )
     throw Error("Use a whole number of copies, from 0 to 10,000.");
+  if (
+    changes.print_cost_cents != null &&
+    (!Number.isInteger(changes.print_cost_cents) ||
+      changes.print_cost_cents < 0 ||
+      changes.print_cost_cents > 1000000)
+  )
+    throw Error("Use a printing cost between $0 and $10,000.");
   if (changes.description.length > 300)
     throw Error("Keep the description under 300 characters.");
   if (changes.image_url && !/^https:\/\/[^\s"'<>\\]+$/.test(changes.image_url))
     throw Error("Use a photo address that starts with https://.");
   if (!db) {
     const others = (await loadProducts()).filter((p) => p.id !== draft.id);
-    const product = { ...changes, id: draft.id || crypto.randomUUID() };
+    const product = {
+      ...changes,
+      print_group: draft.print_group || draft.id || crypto.randomUUID(),
+      id: draft.id || crypto.randomUUID(),
+    };
     saveDemo(demoKey, [...others, product]);
     return product;
   }
@@ -80,7 +94,7 @@ export async function saveProduct(draft, saved) {
       .eq("stock", saved.stock);
   const { data, error } = await query.select(fields).single();
   if (error?.code === "23505")
-    throw Error("Another draft uses that test price.");
+    throw Error("This size or test price is already in use.");
   if (error?.code === "PGRST116" && draft.id)
     throw Error(
       "A copy sold or came back while you were editing. Reopen this product and set the copies again.",
@@ -127,7 +141,9 @@ export async function loadSettings() {
     .eq("id", 1)
     .single();
   if (error)
-    throw Error("Couldn’t load shop settings. Check that migration 020 ran.");
+    throw Error(
+      "Couldn’t load shop settings. Check that migrations through 023 ran.",
+    );
   return data;
 }
 export async function saveSettings(settings) {
@@ -165,11 +181,12 @@ export async function loadOrders() {
   const { data, error } = await db
     .from("store_orders")
     .select(
-      "id,created_at,livemode,title,unit_cents,shipping_cents,tax_cents,total_cents,charity_cents,refunded_cents,status,review,disputed,email,ship_name,ship_address,paid_at,shipped_at,tracking",
+      "id,created_at,livemode,title,print_cost_cents,unit_cents,shipping_cents,tax_cents,total_cents,charity_cents,refunded_cents,status,review,disputed,email,ship_name,ship_address,paid_at,shipped_at,tracking",
     )
     .order("created_at", { ascending: false })
     .limit(200);
-  if (error) throw Error("Couldn’t load orders. Check that migration 020 ran.");
+  if (error)
+    throw Error("Couldn’t load orders. Check that migrations through 023 ran.");
   return data;
 }
 export async function setShipment(id, shipped, tracking) {
@@ -207,7 +224,9 @@ export async function loadCharity() {
       .order("donated_on", { ascending: false }),
   ]);
   if (totals.error || list.error)
-    throw Error("Couldn’t load charity totals. Check that migration 020 ran.");
+    throw Error(
+      "Couldn’t load charity totals. Check that migrations through 023 ran.",
+    );
   return { ...totals.data, donations: list.data };
 }
 export async function addDonation(donation) {

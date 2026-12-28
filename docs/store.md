@@ -14,6 +14,12 @@ Everything is in **/admin → Store**.
 
 With no Supabase configuration, `pnpm dev` runs a local demo in the browser. It can't take payments.
 
+## Sizes and printing costs
+
+Edit a print to set its physical size and private printing cost per copy in USD. Leave an unknown cost blank. Remove any dimensions from the description if they no longer apply. Save the first size, then choose **Add size** to copy the artwork into a private draft. Set the new size, price, cost and stock before listing it. Each size has independent stock.
+
+Buyers see one gallery item per print and can switch sizes before checkout. New orders keep the selected size and the printing cost at checkout. The estimate in Orders covers paid, unshipped live orders in the latest 200 records and flags missing costs. It excludes shipping, tax and fees.
+
 ## What keeps it closed
 
 `store_blockers()` in the database decides, and the admin shows the same list. Until it is empty, visitors see no shop and checkout refuses.
@@ -39,7 +45,7 @@ Orders can't be written from a browser. Buyer details are readable by the owner 
 
 ## Setup
 
-1. Apply migrations 019–022 in order.
+1. Apply migrations 019–023 in order.
 2. Deploy `store-checkout`, `stripe-webhook` and `store-readiness` with `--no-verify-jwt`. Each checks its own callers.
 3. Add these Edge Function secrets. Test and live never share a name, so they can't be mixed up.
 
