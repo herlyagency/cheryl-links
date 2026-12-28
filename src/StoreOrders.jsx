@@ -55,6 +55,12 @@ function Order({ order: o, act }) {
           {money(charityOwed(o))} for charity.
         </p>
       )}
+      <p className="muted">
+        Printing cost ·{" "}
+        {o.print_cost_cents == null
+          ? "Not recorded"
+          : money(o.print_cost_cents)}
+      </p>
       {o.ship_address && <address>{addressLines(o)}</address>}
       {o.email && <p>{o.email}</p>}
       {o.disputed && (
@@ -121,12 +127,32 @@ function Order({ order: o, act }) {
 const sold = ["paid", "refunded", "processing"];
 function Orders({ orders, act }) {
   const [all, setAll] = useState(false);
+  const pending = orders.filter(
+    (o) => o.livemode && o.status === "paid" && !o.shipped_at,
+  );
+  const priced = pending.filter((o) => o.print_cost_cents != null);
+  const missing = pending.length - priced.length;
   const shown = orders.filter((o) => all || sold.includes(o.status));
   const hidden =
     orders.length - orders.filter((o) => sold.includes(o.status)).length;
   return (
     <section className="panel">
       <h2>Orders</h2>
+      {pending.length > 0 && (
+        <p className="muted">
+          Printing estimate for {pending.length} unshipped paid{" "}
+          {pending.length === 1 ? "order" : "orders"}
+          {orders.length === 200 ? " in the latest 200 orders" : ""} ·{" "}
+          <strong>
+            {priced.length
+              ? money(
+                  priced.reduce((total, o) => total + o.print_cost_cents, 0),
+                )
+              : "Not set"}
+          </strong>
+          {missing > 0 && ` · ${missing} missing costs excluded`}
+        </p>
+      )}
       {shown.length ? (
         shown.map((o) => (
           <Order
@@ -286,6 +312,21 @@ export default function StoreOrders({ charityName, notify }) {
     return (
       <section className="panel">
         <h2>Orders</h2>
+        {pending.length > 0 && (
+          <p className="muted">
+            Printing estimate for {pending.length} unshipped paid{" "}
+            {pending.length === 1 ? "order" : "orders"}
+            {orders.length === 200 ? " in the latest 200 orders" : ""} ·{" "}
+            <strong>
+              {priced.length
+                ? money(
+                    priced.reduce((total, o) => total + o.print_cost_cents, 0),
+                  )
+                : "Not set"}
+            </strong>
+            {missing > 0 && ` · ${missing} missing costs excluded`}
+          </p>
+        )}
         <p role="alert">{error}</p>
       </section>
     );

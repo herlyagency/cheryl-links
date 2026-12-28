@@ -12,7 +12,7 @@ Sets up the print shop on the separate Free Supabase project **cherylxxw-store-s
 
 ## What it depends on
 
-Run all 22 migrations, in order. The shop is 019–022, but it builds on the earlier ones:
+Run all 23 migrations, in order. The shop is 019–023, but it builds on the earlier ones:
 
 | Needs                                                | From                                                   |
 | ---------------------------------------------------- | ------------------------------------------------------ |
@@ -204,7 +204,7 @@ Use the first level that solves the problem. Each is safe to repeat.
    for f in store-checkout stripe-webhook store-readiness; do supabase functions delete "$f" --remote="$SANDBOX_REF"; done
    ```
 
-4. **Remove only the shop from the database.** This deletes test orders and settings. It stops, changing nothing, if there is a single live order. Products from 019 and the permissions from 021 stay, and 020 then 022 can be run again afterwards.
+4. **Remove only the shop from the database.** This deletes test orders and settings. It stops, changing nothing, if there is a single live order. Products from 019 and the permissions from 021 stay, and 020 then 022 can be run again afterwards. Use a fresh sandbox to reinstall 023 because its product columns survive this cleanup.
 
    <!-- check:undo -->
 

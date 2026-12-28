@@ -302,3 +302,46 @@ test("the sandbox shop is only for the owner and never counts as real money", as
   assert.equal(store.products[0].remaining, null);
   assert.equal((await s.buy()).body.error, "unavailable");
 });
+
+test("sizes reserve independently, snapshot their costs, and keep them private", async (t) => {
+  const s = await shop({
+    product: { size_label: "18 × 24 in", print_cost_cents: 2750 },
+  });
+  t.after(() => s.pg.close());
+  const other = await s.as(
+    "owner",
+    `insert into store_products (kind,title,print_group,image_url,size_label,stock,price_cents,print_cost_cents,listed)
+    select kind,title,print_group,image_url,'8 × 10 in',1,4900,825,true from store_products returning id`,
+  );
+  const id = other.rows[0].id;
+  const catalog = await s.call("anon", "get_store");
+  assert.equal(catalog.products.length, 2);
+  assert.equal(
+    catalog.products[0].print_group,
+    catalog.products[1].print_group,
+  );
+  assert.doesNotMatch(JSON.stringify(catalog), /print_cost/);
+  assert.equal((await s.buy({ product: id, print_cost_cents: 1 })).status, 200);
+  assert.equal(await s.stock(), 2);
+  assert.equal(
+    (await s.call("anon", "get_store")).products.find((p) => p.id === id)
+      .remaining,
+    0,
+  );
+  await s.as("owner", "update store_products set print_cost_cents=999");
+  const [o] = await s.orders();
+  assert.equal(o.print_cost_cents, 825);
+  assert.equal(o.unit_cents, 4900);
+  assert.equal(
+    s.stripe.creates[0].params.get(
+      "line_items[0][price_data][product_data][name]",
+    ),
+    "Test poster · 8 × 10 in",
+  );
+  assert.doesNotMatch(
+    JSON.stringify(
+      await s.call("anon", "get_store_order", { p_token: o.token }),
+    ),
+    /print_cost/,
+  );
+});

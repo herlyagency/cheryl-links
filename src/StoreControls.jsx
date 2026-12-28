@@ -82,6 +82,7 @@ const newPoster = {
   kind: "poster",
   title: "",
   price: priceField(POSTER_PRICE_CENTS),
+  cost: "",
   stock: 0,
   description: "",
 };
@@ -110,6 +111,7 @@ function Products({ prices, notify, onChange }) {
         stock: 0,
         ...product,
         price: priceField(product.price_cents),
+        cost: priceField(product.print_cost_cents),
       });
     } catch (e) {
       notify(e.message, true);
@@ -127,13 +129,34 @@ function Products({ prices, notify, onChange }) {
       const others = products.filter((p) => p.id !== draft.id);
       if (remove) await deleteProduct(draft.id);
       else {
-        const { price, ...product } = draft;
+        const { price, cost, ...product } = draft;
+        const print_cost_cents = cost.trim() ? parseMoney(cost) : null;
+        if (cost.trim() && print_cost_cents === null)
+          throw Error("Enter the cost per print, for example 19.50.");
+        const siblings = others.filter(
+          (p) => (p.print_group || p.id) === draft.print_group,
+        );
+        const normalize = (label) =>
+          label?.toLowerCase().replace(/×/g, "x").replace(/\s/g, "");
+        if (siblings.length && !product.size_label?.trim())
+          throw Error("Enter a size for this print.");
+        if (
+          siblings.some(
+            (p) => normalize(p.size_label) === normalize(product.size_label),
+          )
+        )
+          throw Error("This print already has that size.");
         const price_cents = price.trim() ? parseMoney(price) : null;
         if (price.trim() && price_cents === null)
           throw Error("Use a price such as 200 or 19.50.");
         others.push(
           await saveProduct(
-            { ...product, price_cents, stock: Number(product.stock) },
+            {
+              ...product,
+              print_cost_cents,
+              price_cents,
+              stock: Number(product.stock),
+            },
             saved,
           ),
         );
@@ -192,6 +215,37 @@ function Products({ prices, notify, onChange }) {
             </label>
             <div className="two-columns">
               <label className="field">
+                <span>Print size</span>
+                <input
+                  list="print-sizes"
+                  maxLength={32}
+                  placeholder="18 × 24 in"
+                  value={draft.size_label || ""}
+                  onChange={set("size_label")}
+                />
+                <datalist id="print-sizes">
+                  {[
+                    "8 × 10 in",
+                    "16 × 20 in",
+                    "18 × 24 in",
+                    "22 × 28 in",
+                    "24 × 36 in",
+                    "36 × 48 in",
+                  ].map((size) => (
+                    <option key={size} value={size} />
+                  ))}
+                </datalist>
+              </label>
+              <label className="field">
+                <span>Print cost per copy ($) · private</span>
+                <input
+                  inputMode="decimal"
+                  placeholder="Not set"
+                  value={draft.cost}
+                  onChange={set("cost")}
+                />
+              </label>
+              <label className="field">
                 <span>Product type</span>
                 <select value={draft.kind} onChange={set("kind")}>
                   {Object.entries(kinds).map(([key, label]) => (
@@ -202,7 +256,7 @@ function Products({ prices, notify, onChange }) {
                 </select>
               </label>
               <label className="field">
-                <span>Price ($)</span>
+                <span>Customer price ($)</span>
                 <input
                   inputMode="decimal"
                   value={draft.price}
@@ -324,9 +378,13 @@ function Products({ prices, notify, onChange }) {
       ) : (
         <>
           {products.map((product) => (
-            <div className="store-row" key={product.id}>
+            <div className="store-row store-product-row" key={product.id}>
               <div>
-                <strong>{product.title}</strong>
+                <strong>
+                  {[product.title, product.size_label]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </strong>
                 <span className="store-tag">
                   {product.listed ? "In shop" : "Private"}
                 </span>
@@ -337,19 +395,52 @@ function Products({ prices, notify, onChange }) {
                       ? money(product.price_cents)
                       : "No price",
                     `${product.stock ?? 0} left`,
+                    product.print_cost_cents == null
+                      ? "Print cost not set"
+                      : `${money(product.print_cost_cents)} per print · ${money(product.print_cost_cents * product.stock)} to print all remaining`,
                     !product.image_url && "No photo",
                   ]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
               </div>
-              <button
-                className="button"
-                onClick={() => edit(product.id)}
-                aria-label={`Edit ${product.title}`}
-              >
-                Edit
-              </button>
+              <div className="link-actions">
+                <button
+                  className="button"
+                  onClick={() => {
+                    if (!product.size_label)
+                      return notify(
+                        "Edit this print and save its current size first.",
+                        true,
+                      );
+                    setSaved(null);
+                    setDraft({
+                      ...newPoster,
+                      kind: product.kind,
+                      title: product.title,
+                      description: product.description
+                        ?.replace(
+                          product.size_label.replace(/ in$/, " inches"),
+                          "",
+                        )
+                        .replace(product.size_label, "")
+                        .trim(),
+                      image_url: product.image_url,
+                      print_group: product.print_group || product.id,
+                      price: "",
+                    });
+                  }}
+                >
+                  Add size
+                </button>
+                <button
+                  className="button"
+                  onClick={() => edit(product.id)}
+                  aria-label={`Edit ${product.title}`}
+                >
+                  Edit
+                </button>
+              </div>
             </div>
           ))}
           <button

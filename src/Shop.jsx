@@ -51,7 +51,12 @@ function requestKey(product, fresh) {
   return key;
 }
 
-function Product({ product: p, flip, source, store, onChange }) {
+function Product({ sizes, flip, source, store, onChange }) {
+  const [selection, select] = useState(null);
+  const p =
+    sizes.find((item) => item.id === selection) ||
+    sizes.find((item) => item.status === "available") ||
+    sizes[0];
   const [failed, setFailed] = useState(null);
   const image = p.image_url !== failed && safeUrl(p.image_url, true);
   const [state, setState] = useState({});
@@ -59,6 +64,29 @@ function Product({ product: p, flip, source, store, onChange }) {
   const dialog = useRef(null);
   const { charity } = store;
   const count = Number.isInteger(p.remaining) ? `${p.remaining} left` : "";
+  const picker = sizes.length > 1 && (
+    <select
+      className="shop-size"
+      aria-label={`Print size for ${p.title}`}
+      value={p.id}
+      disabled={state.busy}
+      onChange={(e) => {
+        select(e.target.value);
+        setState({});
+      }}
+    >
+      {sizes.map((item) => (
+        <option key={item.id} value={item.id}>
+          {item.size_label || "Standard"} · {money(item.price_cents)}
+          {item.status === "sold_out"
+            ? " · Sold out"
+            : item.status === "coming_soon"
+              ? " · Coming soon"
+              : ""}
+        </option>
+      ))}
+    </select>
+  );
   const poster = useRef(null);
   useEffect(() => {
     if (
@@ -145,6 +173,7 @@ function Product({ product: p, flip, source, store, onChange }) {
           <GlassBlobs tall flip={flip} />
         )}
       </button>
+      {picker}
       {p.status === "available" ? (
         <button
           type="button"
@@ -182,7 +211,8 @@ function Product({ product: p, flip, source, store, onChange }) {
           {state.quick ? (
             <div className="shop-opening" role="status">
               <strong>
-                {p.title} · {money(p.price_cents)}
+                {p.title} · {p.size_label && `${p.size_label} · `}
+                {money(p.price_cents)}
               </strong>
               <p>Opening checkout…</p>
             </div>
@@ -203,6 +233,8 @@ function Product({ product: p, flip, source, store, onChange }) {
                 <h3>{p.title}</h3>
                 <strong>{money(p.price_cents)}</strong>
               </div>
+              {picker ||
+                (p.size_label && <p className="shop-note">{p.size_label}</p>)}
               {p.description && (
                 <p className="shop-description">{p.description}</p>
               )}
@@ -292,13 +324,19 @@ export default function Shop({ source, fallback = null }) {
     };
   }, [source]);
   if (!store?.products?.length) return fallback;
+  const groups = new Map();
+  for (const product of store.products) {
+    const key = product.print_group || product.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(product);
+  }
   return (
     <section className="shop" id="shop" aria-label="Print shop">
       <div className="shop-grid">
-        {store.products.map((p, i) => (
+        {Array.from(groups, ([key, sizes], i) => (
           <Product
-            key={p.id}
-            product={p}
+            key={key}
+            sizes={sizes}
             flip={i % 2 === 1}
             source={source}
             store={store}
