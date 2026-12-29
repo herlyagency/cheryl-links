@@ -42,3 +42,7 @@ verify_jwt = false
 [functions.store-readiness]
 verify_jwt = false
 # The handler verifies the owner JWT before looking at any store secret.
+
+[functions.entry-check]
+# Only the Worker may submit tokens using its private service credential.
+verify_jwt = false
